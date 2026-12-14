@@ -2,10 +2,11 @@
 id: SPEC-033
 tipo: spec
 epica: EPIC-008
-estado: borrador
-aprobada-por:
+estado: aprobada
+aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-11-26, por: sdd-arquitecto}
+  - {estado: aprobada, fecha: 2026-12-14, por: Alberto Fojo}
 ---
 # SPEC-033 — Roles del orquestador y del verificador en el modelo de CA manual
 
