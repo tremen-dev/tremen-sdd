@@ -2,11 +2,12 @@
 id: SPEC-036
 tipo: spec
 epica: EPIC-FIX
-estado: aprobada
+estado: en-progreso
 aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-12-14, por: sdd-arquitecto}
   - {estado: aprobada, fecha: 2026-12-14, por: Alberto Fojo}
+  - {estado: en-progreso, fecha: 2026-12-14, por: sdd-implementador}
 ---
 # SPEC-036 — Los roles no escriben en la configuración de git del repositorio real
 
