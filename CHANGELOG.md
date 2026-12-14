@@ -46,6 +46,17 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
     la barrera de los CLI sin `.sdd.json` como sexto CLI del núcleo.
   - Checks de prosa nuevos en `npm run check` comprueban que los tres roles dicen todo
     esto.
+- **`estado.mjs` acepta el id del artefacto y explica su uso** (SPEC-035, EPIC-MANT).
+  - Además de la ruta, el primer argumento puede ser el id: `SPEC-NNN`, `TASK-NNN`,
+    `ADR-NNN` o `EPIC-…` (también las épicas bucket, como `EPIC-FIX`). El id se busca
+    por nombre de fichero en el `docs/` de la raíz del directorio actual. Si casa con
+    más de un fichero o con ninguno, falla sin cambiar nada y dice dónde ha buscado o
+    qué ficheros casan.
+  - `estado.mjs --help` (o `-h`) da la sintaxis, las formas de id, los estados y quién
+    firma cada gate. Los errores de uso (falta la ruta o el id, el estado o el valor de
+    `--por`, una opción desconocida, o un argumento que no es un fichero ni un id) dan
+    la línea de uso en vez de un `ENOENT` de Node.
+  - Las llamadas con ruta no cambian: misma transición y la misma salida.
 
 ### Cambiado
 
