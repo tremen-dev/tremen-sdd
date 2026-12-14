@@ -218,17 +218,27 @@ const celdas = (linea) => linea.trim().replace(/^\|/, '').replace(/\|$/, '').spl
 const ID_CA = /^CA-M?\d+$/;
 const idDeCelda = (celda) => (celda ?? '').replace(/\*/g, '').trim();
 
-// --- Secciones del ledger (SPEC-032 CA-1, F-SPEC-030-2) ---
+// --- Secciones del ledger (SPEC-032 CA-1, F-SPEC-030-2; SPEC-033 CA-1) ---
 //
 // La matriz y la tabla de evidencia se localizan por el título de su sección de
 // nivel 2, no por el orden de las tablas. Una sección acaba en el siguiente
 // encabezado de nivel 1 o 2. Los títulos (y la cabecera de la evidencia) salen
-// de la plantilla del ledger de cada idioma: aquí no hay una segunda copia.
+// de la plantilla del ledger de cada idioma: aquí no hay una segunda copia. En la
+// plantilla, cada sección que leen los scripts lleva una marca que no se traduce,
+// `<!-- sdd-seccion: <nombre> -->` (F-SPEC-032-5): el título sale de la marca, no
+// del orden de las secciones ni de cuál trae una tabla.
 
 const PLANTILLAS = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'templates');
 const IDIOMA_ORIGEN = 'es';
 const ENCABEZADO = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 const esLineaTabla = (l) => /^\s*\|/.test(l);
+// Las marcas de sección que leen los scripts (identificadores: no se traducen).
+export const MARCAS_SECCION = Object.freeze(['matriz', 'evidencia', 'veredicto']);
+const MARCA_SECCION = /<!--\s*sdd-seccion:\s*([a-z-]+)\s*-->/g;
+// Centinela con el que la marca sobrevive a lineasVisibles (que borra los
+// comentarios) y sigue sin contar dentro de un bloque de código.
+const CENTINELA = '\u0000sdd-seccion:';
+const CENTINELA_RE = /\u0000sdd-seccion:([a-z-]+)\u0000/g;
 
 // Secciones de nivel 2: [{ titulo, desde, hasta }] (índices de línea, hasta exclusivo).
 function secciones(lineas) {
@@ -261,24 +271,42 @@ function tablas(lineas, desde, hasta) {
   return out;
 }
 
+// Secciones de nivel 2 de un texto de ledger (o de su plantilla), con sus marcas
+// `sdd-seccion` y sus tablas: [{ titulo, linea, marcas: [nombre], tablas }]. Las
+// marcas dentro de un bloque de código no cuentan.
+export function seccionesLedger(texto) {
+  const marcado = texto.replace(MARCA_SECCION, (_, m) => `${CENTINELA}${m}\u0000`);
+  const lineas = lineasVisibles(marcado);
+  return secciones(lineas).map((s) => ({
+    titulo: s.titulo,
+    linea: s.desde,
+    marcas: lineas.slice(s.desde, s.hasta).flatMap((l) => [...l.matchAll(CENTINELA_RE)].map((m) => m[1])),
+    tablas: tablas(lineas, s.desde, s.hasta),
+  }));
+}
+
 const cacheTitulos = new Map();
 
-// { matriz, evidencia, cabeceraEvidencia } de la plantilla del ledger del idioma
-// (core/templates/<idioma>/artefactos/SPEC.ledger.md; si no existe, la de `es`).
-// La matriz es la primera sección de la plantilla que trae una tabla; la
-// evidencia, la segunda (CA-3: va detrás de la matriz).
+// { matriz, evidencia, veredicto, cabeceraEvidencia } de la plantilla del ledger
+// del idioma (core/templates/<idioma>/artefactos/SPEC.ledger.md; si no existe, la
+// de `es`). El título de cada sección es el de la única sección de la plantilla
+// que lleva su marca. Sin la marca, o con la marca en más de una sección, el
+// título es null: el lector no adivina, y quien lo usa falla del lado seguro.
 export function titulosLedger(idioma = IDIOMA_ORIGEN) {
   if (cacheTitulos.has(idioma)) return cacheTitulos.get(idioma);
   const ruta = (i) => path.join(PLANTILLAS, i, 'artefactos', 'SPEC.ledger.md');
   const fichero = fs.existsSync(ruta(idioma)) ? ruta(idioma) : ruta(IDIOMA_ORIGEN);
-  const lineas = lineasVisibles(fs.readFileSync(fichero, 'utf8'));
-  const conTabla = secciones(lineas)
-    .map((s) => ({ titulo: s.titulo, tablas: tablas(lineas, s.desde, s.hasta) }))
-    .filter((s) => s.tablas.length);
+  const secs = seccionesLedger(fs.readFileSync(fichero, 'utf8'));
+  const unica = (marca) => {
+    const con = secs.filter((s) => s.marcas.includes(marca));
+    return con.length === 1 ? con[0] : null;
+  };
+  const evidencia = unica('evidencia');
   const titulos = {
-    matriz: conTabla[0]?.titulo ?? null,
-    evidencia: conTabla[1]?.titulo ?? null,
-    cabeceraEvidencia: conTabla[1]?.tablas[0].cabecera ?? [],
+    matriz: unica('matriz')?.titulo ?? null,
+    evidencia: evidencia?.titulo ?? null,
+    veredicto: unica('veredicto')?.titulo ?? null,
+    cabeceraEvidencia: evidencia?.tablas[0]?.cabecera ?? [],
   };
   cacheTitulos.set(idioma, titulos);
   return titulos;
@@ -305,7 +333,7 @@ export function leerLedger(texto, idioma = IDIOMA_ORIGEN) {
 
   let matriz = null;
   const tablasMatriz = tablasDe(t.matriz).filter((x) => x.cabecera[0] === 'CA');
-  if (!tablasMatriz.length) errores.push({ codigo: 'sin-matriz', vars: { titulo: t.matriz } });
+  if (!tablasMatriz.length) errores.push({ codigo: 'sin-matriz', vars: { titulo: t.matriz ?? '<!-- sdd-seccion: matriz -->' } });
   else if (tablasMatriz.length > 1) {
     errores.push({ codigo: 'matriz-ambigua', vars: { titulo: t.matriz, lineas: tablasMatriz.map((x) => x.linea).join(', ') } });
   } else {

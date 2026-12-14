@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT, walk } from './_util.mjs';
 import { esEntrypoint } from '../../core/lib/entrypoint.mjs';
+import { seccionesLedger, MARCAS_SECCION } from '../../core/lib/ca-manual.mjs';
 
 export const DOC_DOCUMENTALISTA = 'core/roles/es/sdd-documentalista.md';
 
@@ -107,6 +108,60 @@ export function checkPrecondicionSdd(repoRoot = REPO_ROOT) {
   return { ok: infractores.length === 0, infractores, ficheros };
 }
 
+// SPEC-033 CA-1.4 (F-SPEC-032-5): forma de la plantilla del ledger de CADA idioma
+// (autodescubrimiento de core/templates/<idioma>/, ADR-011 §1). El lector único
+// (core/lib/ca-manual.mjs) localiza las secciones por su marca `sdd-seccion`, así
+// que cada plantilla tiene que traer las tres marcas, cada una en una sola
+// sección; la tabla de la matriz con las columnas de la de `es`, y la cabecera de
+// evidencia de 7 columnas de ADR-020 §8. Las secciones las reconoce el lector.
+const COLUMNAS_EVIDENCIA = 7;
+export function checkPlantillasLedger(repoRoot = REPO_ROOT) {
+  const dir = path.join(repoRoot, 'core', 'templates');
+  const rel = (idioma) => `core/templates/${idioma}/artefactos/SPEC.ledger.md`;
+  const idiomas = fs.existsSync(dir)
+    ? fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()
+    : [];
+  const leer = (idioma) => {
+    const f = path.join(repoRoot, rel(idioma));
+    return fs.existsSync(f) ? seccionesLedger(fs.readFileSync(f, 'utf8')) : null;
+  };
+  const tablaDe = (secs, marca) => {
+    const con = secs.filter((s) => s.marcas.includes(marca));
+    return con.length === 1 ? con[0].tablas[0] ?? null : null;
+  };
+  const es = leer('es');
+  const columnasMatriz = es ? tablaDe(es, 'matriz')?.cabecera.length ?? null : null;
+  const fallos = [];
+  for (const idioma of idiomas) {
+    const falla = (motivo) => fallos.push({ idioma, plantilla: rel(idioma), motivo });
+    const secs = leer(idioma);
+    if (!secs) { falla('no existe la plantilla del ledger'); continue; }
+    for (const marca of MARCAS_SECCION) {
+      const con = secs.filter((s) => s.marcas.includes(marca));
+      if (!con.length) falla(`falta la marca <!-- sdd-seccion: ${marca} --> en una sección de nivel 2`);
+      else if (con.length > 1) falla(`la marca <!-- sdd-seccion: ${marca} --> está en más de una sección (${con.map((s) => `«${s.titulo}»`).join(', ')})`);
+    }
+    for (const s of secs) {
+      if (new Set(s.marcas).size > 1) falla(`la sección «${s.titulo}» lleva más de una marca sdd-seccion (${s.marcas.join(', ')})`);
+    }
+    const matriz = tablaDe(secs, 'matriz');
+    if (secs.filter((s) => s.marcas.includes('matriz')).length === 1) {
+      if (!matriz || matriz.cabecera[0] !== 'CA') falla('la sección de la matriz no trae una tabla con cabecera CA');
+      else if (columnasMatriz !== null && matriz.cabecera.length !== columnasMatriz) {
+        falla(`la tabla de la matriz tiene ${matriz.cabecera.length} columnas; la de es tiene ${columnasMatriz}`);
+      }
+    }
+    const evidencia = tablaDe(secs, 'evidencia');
+    if (secs.filter((s) => s.marcas.includes('evidencia')).length === 1) {
+      if (!evidencia || evidencia.cabecera[0] !== 'CA') falla('la sección de evidencia no trae una tabla con cabecera CA');
+      else if (evidencia.cabecera.length !== COLUMNAS_EVIDENCIA) {
+        falla(`la cabecera de evidencia tiene ${evidencia.cabecera.length} columnas; se esperan las ${COLUMNAS_EVIDENCIA} columnas de ADR-020 §8`);
+      }
+    }
+  }
+  return { ok: fallos.length === 0, fallos, idiomas };
+}
+
 if (esEntrypoint(import.meta.url, process.argv[1])) {
   // --raiz <dir>: comprueba otro árbol (fixtures de los tests); por defecto, el real.
   const i = process.argv.indexOf('--raiz');
@@ -129,5 +184,12 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
       + infractores.map((i) => ` - ${i.fichero}: ${i.motivo}`).join('\n'));
     process.exit(1);
   }
-  console.log('[prosa-gates] OK: sdd-documentalista prohíbe explícitamente cerrar/proponer cerrar épicas; sdd-orquestador sincroniza con el remoto antes de trabajar; guarda .sdd.json verificada.');
+  const { ok: okTpl, fallos, idiomas } = checkPlantillasLedger(raiz);
+  if (!okTpl) {
+    console.error('[prosa-gates] FALLA: forma de las plantillas del ledger (SPEC-033 CA-1):\n'
+      + fallos.map((f) => ` - ${f.idioma}: ${f.plantilla}: ${f.motivo}`).join('\n'));
+    process.exit(1);
+  }
+  console.log('[prosa-gates] OK: sdd-documentalista prohíbe explícitamente cerrar/proponer cerrar épicas; sdd-orquestador sincroniza con el remoto antes de trabajar; guarda .sdd.json verificada; '
+    + `plantillas del ledger con sus marcas de sección (${idiomas.join(', ')}).`);
 }
