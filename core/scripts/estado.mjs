@@ -6,6 +6,7 @@ import path from 'node:path';
 import { parseFrontmatter, stringifyFrontmatter } from '../lib/frontmatter.mjs';
 import { buscarRaizSdd, esEntrypoint, exigirProyectoSdd } from '../lib/entrypoint.mjs';
 import { hoy } from '../lib/fecha.mjs';
+import { esFormaId, resolverId } from '../lib/id-artefacto.mjs';
 import { idiomaDesde, resolverIdioma } from '../lib/idioma.mjs';
 import { mensajesNucleo } from '../lib/mensajes.mjs';
 import { esPersona } from '../lib/persona.mjs';
@@ -144,16 +145,96 @@ export function transition(ruta, nuevoEstado, por, fecha) {
   fs.writeFileSync(ruta, stringifyFrontmatter(data, body));
 }
 
-if (esEntrypoint(import.meta.url, process.argv[1])) {
-  const [ruta, nuevoEstado] = process.argv.slice(2);
-  const por = process.argv.includes('--por') ? process.argv[process.argv.indexOf('--por') + 1] : 'desconocido';
+// --- CLI (SPEC-035) -----------------------------------------------------------
+// `estado.mjs <ruta|ID> <estado> [--por <quién>]`. El primer argumento es la ruta
+// del fichero o el id del artefacto (core/lib/id-artefacto.mjs); la API,
+// transition(ruta, …), sigue recibiendo una ruta (ADR-015 §3.2).
+
+// Análisis de argumentos: no lanza; los errores de uso se dan tras la barrera.
+export function analizaArgumentos(args) {
+  const r = { posicionales: [], por: undefined, ayuda: false, faltaPor: false, desconocida: undefined };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--help' || a === '-h') r.ayuda = true;
+    else if (a === '--por') {
+      if (i + 1 < args.length) r.por ??= args[++i];
+      else r.faltaPor = true;
+    } else if (a.length > 1 && a.startsWith('-')) r.desconocida ??= a;
+    else r.posicionales.push(a);
+  }
+  return r;
+}
+
+// Texto de --help: la línea de uso, las formas de id, los estados de TRANSITIONS
+// y quién firma los gates con los motivos de FIRMANTES (MOTIVO_FIRMA).
+export function textoAyuda(t) {
+  const transiciones = Object.entries(TRANSITIONS).map(([actual, permitidas]) => t('estado.cli-ayuda-transicion', {
+    actual, permitidas: permitidas.join(', ') || t('estado.ninguna-terminal'),
+  })).join('\n');
+  return t('estado.cli-ayuda', {
+    uso: t('estado.cli-uso'),
+    transiciones,
+    firmaAprobada: t(MOTIVO_FIRMA.aprobada()),
+    firmaHecho: t(MOTIVO_FIRMA.hecho('spec')),
+    firmaHechoEpica: t(MOTIVO_FIRMA.hecho('epica')),
+  });
+}
+
+const esFichero = (p) => {
   try {
-    const raiz = exigirProyectoSdd(ruta ?? process.cwd());
-    transition(ruta, nuevoEstado, por);
-    const t = mensajesNucleo(resolverIdioma(raiz));
-    console.log(t('estado.cli-exito', { ruta, nuevo: nuevoEstado, por }));
+    return fs.statSync(p).isFile();
+  } catch {
+    return false;
+  }
+};
+
+// Error de uso: lleva detrás la línea de uso, en el idioma del proyecto.
+class ErrorDeUso extends Error {
+  constructor(mensaje, t) {
+    super(mensaje);
+    this.uso = t('estado.cli-linea-uso', { uso: t('estado.cli-uso') });
+  }
+}
+
+function cli(args) {
+  const a = analizaArgumentos(args);
+  const [arg, nuevoEstado] = a.posicionales;
+  // La barrera de ADR-015 va antes que todo, también que la ayuda y que resolver
+  // el id. Un id (que no es un fichero) se busca desde el directorio actual; una
+  // ruta, como hasta ahora, desde ella misma.
+  const desde = arg === undefined || (esFormaId(arg) && !esFichero(arg)) ? process.cwd() : arg;
+  const raiz = exigirProyectoSdd(desde);
+  const t = mensajesNucleo(resolverIdioma(raiz));
+  if (a.ayuda) {
+    console.log(textoAyuda(t));
+    return;
+  }
+  if (a.desconocida !== undefined) throw new ErrorDeUso(t('estado.cli-opcion-desconocida', { opcion: a.desconocida }), t);
+  if (a.faltaPor) throw new ErrorDeUso(t('estado.cli-falta-por'), t);
+  if (arg === undefined) throw new ErrorDeUso(t('estado.cli-falta-ruta'), t);
+  if (nuevoEstado === undefined) throw new ErrorDeUso(t('estado.cli-falta-estado'), t);
+  const por = a.por ?? 'desconocido';
+  let ruta = arg;
+  // Un fichero que existe es una ruta aunque tenga forma de id (CA-3.4).
+  if (!esFichero(arg)) {
+    if (!esFormaId(arg)) throw new ErrorDeUso(t('estado.cli-ni-fichero-ni-id', { arg }), t);
+    const docs = path.join(raiz, 'docs');
+    const rutas = resolverId(docs, arg);
+    const rel = (p) => path.relative(process.cwd(), p);
+    if (rutas.length === 0) throw new Error(t('estado.cli-id-inexistente', { id: arg, docs }));
+    if (rutas.length > 1) throw new Error(t('estado.cli-id-ambiguo', { id: arg, lista: rutas.map(rel).join(', ') }));
+    ruta = rel(rutas[0]);
+  }
+  transition(ruta, nuevoEstado, por);
+  console.log(t('estado.cli-exito', { ruta, nuevo: nuevoEstado, por }));
+}
+
+if (esEntrypoint(import.meta.url, process.argv[1])) {
+  try {
+    cli(process.argv.slice(2));
   } catch (e) {
     console.error(`[estado] ${e.message}`);
+    if (e instanceof ErrorDeUso) console.error(e.uso);
     process.exit(1);
   }
 }

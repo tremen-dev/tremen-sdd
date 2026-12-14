@@ -107,7 +107,7 @@ Actualizado: 2026-12-14
 
 | Spec | Estado | Último cambio |
 |---|---|---|
-| SPEC-035 — estado-mjs-acepta-el-id-del-artefacto-y-explica-su-uso | aprobada | 2026-12-14 (Alberto Fojo) |
+| SPEC-035 — estado-mjs-acepta-el-id-del-artefacto-y-explica-su-uso | hecho | 2026-12-14 (sdd-verificador) |
 
 ## ADRs
 
@@ -138,6 +138,6 @@ Actualizado: 2026-12-14
 
 ## Resumen
 
-- hecho: 33
+- hecho: 34
 - bloqueada: 1
-- aprobada: 2
+- aprobada: 1
