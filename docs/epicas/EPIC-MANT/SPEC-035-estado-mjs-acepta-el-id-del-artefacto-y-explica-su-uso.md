@@ -206,23 +206,25 @@ Convenciones de los tests:
   CA-3.2.
 - **Una opción `--dir`** para buscar en otro `docs/`: se busca siempre en el de la raíz.
 - **Unificar con `buscarSpec`** de `core/lib/require-spec.mjs`, que localiza specs para
-  `require-spec` y devuelve la primera coincidencia: ver Notas para el gate, 3.
+  `require-spec` y devuelve la primera coincidencia: ver Decisiones del gate, 3.
 - **Cambiar la prosa de los roles**, `_descripciones.json` y los bootstraps de los
   adaptadores.
 - **Un `--help` en los demás CLI del núcleo**, y una opción `--nota` para el historial.
 
-## Notas para el gate humano
+## Decisiones del gate
+
+Decididas por Alberto Fojo el 2026-12-14.
 
 1. **La barrera va antes que `--help`** (CA-7.1). Fuera de un proyecto tremen-sdd,
-   `estado.mjs --help` da el error de `.sdd.json` y no la ayuda. Así no se toca ADR-015,
-   y los otros CLI ya hacen lo mismo con su error de uso (`informe-qa.mjs`,
-   `ronda-acotada.mjs`). ¿Lo quieres así, o la ayuda debería salir en cualquier sitio?
+   `estado.mjs --help` da el error de `.sdd.json` y no la ayuda. ADR-015 queda intacto,
+   y es lo que ya hacen `informe-qa.mjs` y `ronda-acotada.mjs` con su error de uso.
 2. **El id se busca por nombre de fichero, no por el `id` del frontmatter.** Es la
-   disposición que crea `scaffold.mjs` y la que usa `require-spec`, y no hay que leer
-   cada fichero. Si un nombre y su `id` no coinciden, ya lo detecta `valida.mjs`.
-3. **Dos localizadores.** `buscarSpec` (require-spec) seguirá devolviendo la primera spec
-   que encuentre, y el resolvedor nuevo detecta la ambigüedad. No los unifico para no
-   tocar los gates L1 en una spec de mantenimiento. Si quieres un solo localizador, sería
-   una spec aparte.
-4. **Una opción desconocida es un error** (CA-6.d). Hoy se ignora en silencio, y con el
+   disposición que crea `scaffold.mjs` y la que usa `require-spec`. Si un nombre y su
+   `id` no coinciden, ya lo detecta `valida.mjs`.
+3. **Dos localizadores.** `buscarSpec` (`require-spec`) sigue devolviendo la primera
+   spec que encuentra, y el resolvedor nuevo detecta la ambigüedad. No se unifican, para
+   no tocar los gates L1 en una spec de mantenimiento. Unificarlos sería una spec aparte.
+4. **Una opción desconocida es un error** (CA-6.d). Hoy se ignora sin avisar, y con el
    nuevo análisis de argumentos su valor se tomaría por la ruta o el estado.
+5. **La prosa de los roles no cambia** (CA-7.5): `estado.mjs <spec> …` ya admite el id o
+   la ruta.

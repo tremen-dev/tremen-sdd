@@ -25,9 +25,11 @@ usuario con tremen-sdd 0.5.0:
   le impedía hacerlo, ni le decía que lo contase.
 
 Los roles del implementador y del verificador mandan escribir tests y scripts de prueba
-con repos git temporales. Lo que no dicen es dónde se puede configurar git y dónde no, ni
-cómo evitar que un `cd` fallido lleve los comandos al repositorio real. Es un defecto del
-método (EPIC-FIX): el flujo documentado deja hacer esto sin aviso.
+con repos git temporales. El orquestador hace commits, crea ramas y worktrees y ejecuta
+CA manuales en el repositorio real. Ninguno de los tres roles dice dónde se puede
+configurar git y dónde no, ni cómo evitar que un `cd` fallido lleve los comandos al
+repositorio real. Es un defecto del método (EPIC-FIX): el flujo documentado deja hacer
+esto sin aviso.
 
 Los tests del propio repo hacen `git config user.*` en repos temporales
 (`core/tests/_worktrees-fixtures.mjs`, `tools/tests/pre-commit.test.mjs`…). Eso es
@@ -35,7 +37,7 @@ correcto, y la regla no lo prohíbe.
 
 ## Usuarios / roles afectados
 
-- **sdd-implementador y sdd-verificador**: ganan la regla en su rol.
+- **sdd-implementador, sdd-verificador y sdd-orquestador**: ganan la regla en su rol.
 - **Quien trabaja con varios worktrees o sesiones en paralelo**: una sesión deja de poder
   cambiar la identidad de las demás.
 - **El humano**: su configuración global de git no la toca ningún rol.
@@ -53,11 +55,11 @@ Convenciones de los tests:
   cualquiera de sus worktrees, que comparten `.git/config`. «Un repo temporal» es uno
   creado para una prueba fuera de ese repositorio.
 
-### CA-1 — La regla está en los roles del implementador y del verificador
-- **Given**: `core/roles/es/sdd-implementador.md` y `core/roles/es/sdd-verificador.md`
-  tras el cambio.
+### CA-1 — La regla está en los roles del implementador, del verificador y del orquestador
+- **Given**: `core/roles/es/sdd-implementador.md`, `core/roles/es/sdd-verificador.md` y
+  `core/roles/es/sdd-orquestador.md` tras el cambio.
 - **When**: se inspecciona su texto.
-- **Then**: cada uno de los dos roles dice, una sola vez, estos conceptos:
+- **Then**: cada uno de los tres roles dice, una sola vez, estos conceptos:
   1. **Identidad en el comando.** Para un commit de usar y tirar (fixtures, pruebas), la
      identidad va en el propio comando, `git -c user.name=… -c user.email=… commit`, y no
      con `git config user.name` ni `git config user.email`.
@@ -77,25 +79,31 @@ Convenciones de los tests:
   7. **Si pasa, lo dice.** Si ve que se ha escrito algo en la configuración de git del
      repositorio real, lo deshace y lo dice en su informe.
 
-  Además, cada rol conserva intactas sus reglas de hoy: la precondición de `.sdd.json`
-  (SPEC-024) y, en el verificador, que no tiene permiso de escritura sobre código, specs
-  ni documentos de verdad.
+  Además, cada rol conserva intactas sus reglas de hoy:
+  - en los tres, la precondición de `.sdd.json` (SPEC-024);
+  - en el verificador, que no tiene permiso de escritura sobre código, specs ni
+    documentos de verdad;
+  - en el orquestador, la prohibición de editar specs, código o documentos de verdad, la
+    sincronización con el remoto (SPEC-028) y el modelo de CA manual (SPEC-033).
 
 ### CA-2 — La regla se vigila mecánicamente
 - **Given**: `tools/checks/prosa-gates.mjs`, con una lista nueva de conceptos (los siete
-  de CA-1) que se exige a los dos roles. Lo lanza `npm run check`.
+  de CA-1) que se exige a los tres roles con una función propia. Lo lanza
+  `npm run check`.
 - **When**: se ejecuta sobre el árbol real y sobre fixtures en un test nuevo de
   `tools/tests/`.
 - **Then**:
   1. Sobre el árbol real, sale con 0, y su mensaje de éxito menciona la regla de git.
-  2. Para cada rol y cada concepto, una copia de `core/roles/es/` sin ese concepto hace
+  2. Para cada uno de los tres roles y cada concepto, una copia de `core/roles/es/` sin ese concepto hace
      salir el check (función y CLI `--raiz`) con código distinto de 0. El `stderr` nombra
      el rol, el concepto y su id, y cita SPEC-036, no SPEC-033 ni SPEC-028.
   3. Cada concepto aparece una sola vez en cada rol, y sus ids son únicos.
-  4. La lista es nueva: `REGLAS_IMPLEMENTADOR`, `REGLAS_VERIFICADOR`,
+  4. La lista es nueva y va aparte: `REGLAS_IMPLEMENTADOR`, `REGLAS_VERIFICADOR`,
      `REGLAS_ORQUESTADOR`, `REGLAS_ORQUESTADOR_MANUALES` y `REGLAS_REQUERIDAS` no
-     cambian. No hay ningún fichero nuevo en `tools/checks/`: `check.test.mjs` fija los
-     pasos (F-SPEC-033-3).
+     cambian, y tampoco `checkProsaOrquestador`, `checkProsaVerificador` ni
+     `checkProsaImplementador`. Así, los negativos de SPEC-028 y SPEC-033 siguen
+     nombrando solo su concepto. No hay ningún fichero nuevo en `tools/checks/`:
+     `check.test.mjs` fija los pasos (F-SPEC-033-3).
 
 ### CA-3 — Sin regresión, y los fixtures del repo no cambian
 - **Given**: el árbol tras el cambio.
@@ -108,7 +116,7 @@ Convenciones de los tests:
      `adapters/*/tests/` cambia. Los que hacen `git config` en repos temporales siguen
      igual, porque la regla los permite (CA-1.6).
   4. `core/roles/es/_descripciones.json` y los bootstraps de los adaptadores no cambian
-     (RN-06, RN-11). Solo cambian los dos ficheros de rol de CA-1.
+     (RN-06, RN-11). Solo cambian los tres ficheros de rol de CA-1.
 
 ### CA-4 — CHANGELOG (CE-FIX-2)
 - **Given**: `CHANGELOG.md` tras el cambio.
@@ -118,13 +126,13 @@ Convenciones de los tests:
   - qué se rompía: un rol podía escribir la identidad de git en el `.git/config` que
     comparten todos los worktrees;
   - desde cuándo: desde siempre, porque los roles no lo decían;
-  - qué cambia para quien actualiza: la regla está en los roles del implementador y del
-    verificador, y no hay nada que hacer en el proyecto.
+  - qué cambia para quien actualiza: la regla está en los roles del implementador, del
+    verificador y del orquestador, y no hay nada que hacer en el proyecto.
 
 ## Entidades y reglas afectadas
 
-- **RN-06**: la regla vive solo en el cuerpo de `core/roles/es/sdd-implementador.md` y
-  `core/roles/es/sdd-verificador.md`.
+- **RN-06**: la regla vive solo en el cuerpo de `core/roles/es/sdd-implementador.md`,
+  `core/roles/es/sdd-verificador.md` y `core/roles/es/sdd-orquestador.md`.
 - **RN-11**: `_descripciones.json` no se toca.
 - **RN-01 y RN-10**: ni `core/roles/` ni `tools/checks/` son rutas vigiladas, pero el
   trabajo va en `ft/SPEC-036-…` con la spec aprobada, como cualquier spec.
@@ -137,25 +145,28 @@ Convenciones de los tests:
 - **Una barrera mecánica** (un hook o el pre-commit que vigile `user.name` /
   `user.email` del repositorio). La garantía es de prosa, como en SPEC-006, SPEC-028 y
   SPEC-033.
-- **La regla en otros roles.** El orquestador y el arquitecto también hacen commits, pero
-  no escriben scripts de prueba con repos temporales, que es de donde vino el incidente.
-  Ver Notas para el gate, 2.
+- **La regla en los demás roles** (arquitecto, producto, documentalista, como-vamos):
+  hacen commits de documentos o solo leen, y no ejecutan pruebas ni montan worktrees.
 - **Reescribir los fixtures existentes** que usan `git config` sin `--local` en repos
   temporales: la regla los permite (CA-1.6, CA-3.3).
 - **`npm run hooks:install`**, que escribe `core.hooksPath` en el repositorio real: lo
   ejecuta el humano al preparar el repo, no un rol.
 - Los roles en gl y ca, que aún no existen.
 
-## Notas para el gate humano
+## Decisiones del gate
 
-1. **También prohíbo `--global`** (CA-1.3). La propuesta de la entrada 70 decía «nunca
-   `git config` sin `--global`/`--local` explícito», lo que dejaba pasar `--global`. Pero
-   la configuración global es la identidad del humano en todos sus repos, y un agente no
-   tiene por qué tocarla. ¿Estás de acuerdo?
-2. **Solo implementador y verificador**, como decía la propuesta. Si quieres la regla
-   también en el orquestador, añadirla es barato: la misma lista de conceptos aplicada a
-   un rol más.
-3. **Escribir en un repo temporal sigue permitido sin `--local`** en los fixtures de hoy.
-   La regla pide destino explícito (`-C` o `cwd` del proceso) y ámbito `--local` para lo
-   que escriba un rol a partir de ahora. A los fixtures existentes no los obliga, porque
-   ya fijan su `cwd` a un temporal creado con `mkdtemp`.
+Decididas por Alberto Fojo el 2026-12-14.
+
+1. **También se prohíben `--global` y `--system`** (CA-1.3). La propuesta de la entrada
+   70 dejaba pasar `--global`, pero la configuración global es la identidad del humano
+   en todos sus repos y ningún rol la toca.
+2. **La regla se aplica a tres roles**: implementador, verificador y orquestador. El
+   orquestador hace commits, crea ramas y worktrees y ejecuta CA manuales en el
+   repositorio real. Su lista nueva va aparte de `REGLAS_ORQUESTADOR` y
+   `REGLAS_ORQUESTADOR_MANUALES`, que no cambian (CA-2.4).
+3. **Los fixtures de hoy no se tocan.** Siguen escribiendo en repos temporales sin
+   `--local`, porque ya fijan su `cwd` a un temporal creado con `mkdtemp`. La regla
+   pide destino explícito (`-C` o `cwd` del proceso) y ámbito `--local` para lo que un
+   rol escriba a partir de ahora.
+4. **La garantía es de prosa**, como en SPEC-006, SPEC-028 y SPEC-033. Una barrera
+   mecánica queda fuera de alcance.
