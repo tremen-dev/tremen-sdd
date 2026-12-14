@@ -76,26 +76,25 @@ tipo: roadmap
   - **EPIC-FIX**:
     - 11: resuelta por SPEC-031 (`hecho`): el historial conserva las notas con
       comas y comillas.
-    - 69 (triage del 2026-12-14): los hooks resuelven la raíz con el directorio
-      de la sesión, no con el del fichero editado. En un worktree, `calidad.mjs`
-      valida contra otro árbol (`path.join(cwd, 'docs')`) y `require-spec.mjs`
-      lee la rama del checkout de la sesión. Comprobado en el fuente: además
-      del falso aviso, require-spec puede juzgar la rama equivocada.
-    - 71: el hook de calidad excluye los `.ledger.md`
-      (`adapters/claude-code/hooks/calidad.mjs`), así que un ledger roto no se
-      detecta hasta el cierre del documentalista.
-    - 70: un verificador escribió `user.name` en el `.git/config` compartido.
-      Regla en los roles del implementador y del verificador: nada de
-      `git config` en el repo real, `git -c` para commits desechables y
-      `cd X && …` para que un `cd` fallido pare.
+    - 69: resuelta por SPEC-034 (`hecho`): los hooks resuelven la raíz desde
+      el fichero editado, no desde el directorio de la sesión, así que en un
+      worktree `calidad.mjs` y `require-spec.mjs` juzgan su propio árbol y su
+      propia rama.
+    - 71: resuelta por SPEC-034 (`hecho`, CA-5): el hook de calidad ya no
+      excluye los `.ledger.md` y valida el ledger tocado junto con su spec, así
+      que un ledger roto se detecta al editarlo y no en el cierre del
+      documentalista.
+    - 70: resuelta por SPEC-036 (`hecho`): los roles no escriben en la
+      configuración de git del repositorio real (`git -c` para commits
+      desechables, `cd X && …` encadenado).
     - La 19 (suites sin credenciales de entornos reales) pasa a EPIC-011. Si
       vuelve a pasar antes de que entre esa épica, sube como spec suelta aquí.
   - **EPIC-MANT** (creada y `aprobada` el 2026-12-14, permanente como EPIC-FIX):
     - 10: `sdd-init` genera `.gitattributes`; se ha repetido 4 veces.
     - 20: el `model` se fija en el frontmatter de cada agente. Volvió en las
       tres sesiones de diciembre (79, 89 y 97).
-    - 41 y 52: `estado.mjs` acepta `SPEC-NNN` y tiene `--help`. La 41 volvió a
-      fallar el 2026-11-24 y el 2026-12-04, y sigue igual en el fuente.
+    - 41 y 52: resueltas por SPEC-035 (`hecho`): `estado.mjs` acepta el id del
+      artefacto y explica su uso.
     - 87: regla del implementador ante un test intermitente ajeno a la spec.
   - **Publicar 0.6.0** (2026-12-14): sale con SPEC-024 a SPEC-036. **Antigravity
     no viaja en el artefacto**: `tools/publica.mjs` (`HARNESSES`) solo empaqueta
