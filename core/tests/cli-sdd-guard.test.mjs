@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { CLI_NUCLEO, clisDelNucleo, clisSinCobertura } from './_cli-barrera.mjs';
 
 const REPO_ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const SCRIPTS = {
@@ -15,8 +16,9 @@ const SCRIPTS = {
   informeQa: path.join(REPO_ROOT, 'core', 'scripts', 'informe-qa.mjs'),
 };
 
-// SPEC-024 CA-6: Barrera mecánica fail-closed en el CLI de los 5 scripts de core/scripts/
-test('SPEC-024 CA-6: los 5 scripts del núcleo terminan con exit != 0 en proyecto sin .sdd.json y no crean ficheros', () => {
+// SPEC-024 CA-6: Barrera mecánica fail-closed en el CLI de los scripts de core/scripts/
+// (SPEC-033 CA-5.5: el título no depende del número de scripts).
+test('SPEC-024 CA-6: los scripts del núcleo terminan con exit != 0 en proyecto sin .sdd.json y no crean ficheros', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-no-sdd-'));
   try {
     const docs = path.join(tmp, 'docs');
@@ -104,6 +106,56 @@ test('SPEC-024 CA-6: los scripts completan con exit 0 cuando existe .sdd.json en
       encoding: 'utf8',
     });
     assert.equal(rValida.status, 0, `valida falló: ${rValida.stderr}`);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// SPEC-033 CA-5 (F-SPEC-032-7): ronda-acotada.mjs es un CLI más del núcleo. La
+// barrera se comprueba para cada CLI de CLI_NUCLEO, y un test de cobertura exige
+// que todo CLI autodescubierto en core/scripts/ esté en la lista.
+const CORE = path.join(REPO_ROOT, 'core');
+const listado = (dir) => fs.readdirSync(dir, { recursive: true }).map(String).sort();
+
+for (const [script, args] of Object.entries(CLI_NUCLEO)) {
+  test(`SPEC-033 CA-5.1: sin .sdd.json, ${script} sale con exit != 0, menciona .sdd.json y no crea ningún fichero`, () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-no-sdd-'));
+    try {
+      const docs = path.join(tmp, 'docs');
+      const antes = listado(tmp);
+      const r = spawnSync(process.execPath, [path.join(CORE, 'scripts', script), ...args(docs)], { cwd: tmp, encoding: 'utf8' });
+      assert.notEqual(r.status, 0, `${script} debe fallar sin .sdd.json`);
+      assert.match(r.stderr, /\.sdd\.json/, `${script}: stderr debe mencionar .sdd.json`);
+      assert.deepEqual(listado(tmp), antes, `${script} no debe crear ficheros`);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+}
+
+test('SPEC-033 CA-5.2: con .sdd.json, la salida de ronda-acotada.mjs no es el mensaje de la barrera', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-con-sdd-'));
+  try {
+    fs.writeFileSync(path.join(tmp, '.sdd.json'), JSON.stringify({ idioma: 'es' }));
+    const r = spawnSync(process.execPath, [path.join(CORE, 'scripts', 'ronda-acotada.mjs'), path.join(tmp, 'docs', 'SPEC-001.md')], { cwd: tmp, encoding: 'utf8' });
+    assert.doesNotMatch(r.stdout + r.stderr, /No se encontró '\.sdd\.json'/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('SPEC-033 CA-5.4: todo CLI de core/scripts/ (autodescubierto) está en la barrera de cli-sdd-guard', () => {
+  assert.ok(clisDelNucleo(CORE).includes('ronda-acotada.mjs'));
+  assert.deepEqual(clisSinCobertura(CORE, Object.keys(CLI_NUCLEO)), [], 'hay CLI del núcleo sin barrera en cli-sdd-guard');
+});
+
+test('SPEC-033 CA-5.4 (control): un CLI más en core/scripts/ de un árbol temporal queda sin cobertura y se nombra', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-cli-extra-'));
+  try {
+    fs.cpSync(path.join(CORE, 'scripts'), path.join(tmp, 'scripts'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'scripts', 'septimo.mjs'), '#!/usr/bin/env node\nconsole.log(1);\n');
+    fs.writeFileSync(path.join(tmp, 'scripts', '_ayuda.mjs'), 'export const x = 1;\n');
+    assert.deepEqual(clisSinCobertura(tmp, Object.keys(CLI_NUCLEO)), ['septimo.mjs']);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

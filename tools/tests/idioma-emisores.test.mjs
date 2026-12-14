@@ -118,7 +118,7 @@ test('CA-5(h): scaffold toma los artefactos de core/templates/zz/artefactos/', a
   }
 });
 
-test('CA-5(i): en el árbol zz, los cinco CLI sin .sdd.json emiten la barrera en es, idéntica al golden', () => {
+test('CA-5(i): en el árbol zz, los CLI del núcleo sin .sdd.json emiten la barrera en es, idéntica al golden', () => {
   const b = ejecutaBarrera({ coreDir: core });
   assert.deepEqual(b, GOLDEN_BARRERA);
 });

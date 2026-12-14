@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT, walk } from './_util.mjs';
 import { esEntrypoint } from '../../core/lib/entrypoint.mjs';
+import { seccionesLedger, MARCAS_SECCION } from '../../core/lib/ca-manual.mjs';
 
 export const DOC_DOCUMENTALISTA = 'core/roles/es/sdd-documentalista.md';
 
@@ -47,11 +48,154 @@ export const REGLAS_ORQUESTADOR = [
     que: 'la creación de ft/SPEC-NNN desde origin/<rama por defecto>' },
 ];
 
+// SPEC-033 CA-7 (ADR-020 §3, §6, §7, §8, §10): el orquestador reúne los CA
+// manuales, confirma precondiciones y consentimiento en su sesión y conduce el
+// PARCIAL. Amplía el check del orquestador: REGLAS_ORQUESTADOR (SPEC-028) sigue
+// igual y checkProsaOrquestador exige las dos listas.
+export const REGLAS_ORQUESTADOR_MANUALES = [
+  { id: 'reunir-antes-del-verificador', re: /antes de lanzar al verificador lees la ficha de cada ca manual con cuando: codigo/,
+    que: 'que antes de lanzar al verificador lee la ficha de cada CA manual con `cuando: codigo` (CA-7.1)' },
+  { id: 'ejecutar-los-que-se-pueden', re: /los que se pueden ejecutar ya se ejecutan antes de lanzarlo/,
+    que: 'que los CA manuales que se pueden ejecutar ya se ejecutan antes de lanzar al verificador (CA-7.1)' },
+  { id: 'confirmar-en-tu-sesion', re: /las precondiciones y el consentimiento se confirman con el humano en tu sesion, antes de lanzar al verificador/,
+    que: 'que precondiciones y consentimiento se confirman con el humano en su sesión (CA-7.2)' },
+  { id: 'consentimiento-nunca-subagente', re: /las acciones de consentimiento las ejecutas tu o el humano tras su «si», nunca un subagente/,
+    que: 'que las acciones de `consentimiento` las ejecuta él o el humano, nunca un subagente (CA-7.2)' },
+  { id: 'consentimiento-no-en-prompt', re: /no le pasas el consentimiento a un subagente en el prompt/,
+    que: 'que no pasa el consentimiento a un subagente en el prompt (CA-7.2)' },
+  { id: 'evidencia-del-humano', re: /la evidencia de lo que ejecuto el humano la escribes tu/,
+    que: 'que la evidencia de lo que ejecutó el humano la escribe él (CA-7.3)' },
+  { id: 'fila-por-ca-y-entorno', re: /una fila nueva por ca y entorno en «evidencia de ca manuales», con lo que el humano aporto/,
+    que: 'una fila nueva por CA y entorno, con lo que aportó el humano (CA-7.3)' },
+  { id: 'commit-de-la-evidencia', re: /commit es el sha del codigo sobre el que se ejecuto/,
+    que: 'que Commit es el SHA del código sobre el que se ejecutó (CA-7.3)' },
+  { id: 'notas-consentimiento', re: /en notas van el consentimiento confirmado y por quien, y las precondiciones/,
+    que: 'que en Notas van el consentimiento confirmado y por quién, y las precondiciones (CA-7.3)' },
+  { id: 'no-toca-verif-estado-veredicto', re: /no tocas verif\., estado ni el veredicto/,
+    que: 'que no toca Verif., Estado ni el veredicto (CA-7.3)' },
+  { id: 'commitea-antes-del-verificador', re: /la commiteas antes de lanzar al verificador/,
+    que: 'que commitea la evidencia antes de lanzar al verificador (CA-7.3)' },
+  { id: 'receta-y-registro-por-ruta', re: /si \.sdd\.json declara recetamanuales o registromanuales, pasas la ruta en el encargo, no su contenido/,
+    que: 'que pasa la ruta de `recetaManuales`/`registroManuales` en el encargo, no su contenido (CA-7.4)' },
+  { id: 'parcial-no-transiciona', re: /ante un parcial: - no transicionas la spec y no lo cuentas como iteracion en rojo/,
+    que: 'que ante un PARCIAL no transiciona ni lo cuenta como iteración en rojo (CA-7.5)' },
+  { id: 'parcial-consigue-evidencia', re: /consigues la evidencia que falta segun la ficha de cada ca en ⏳, la registras/,
+    que: 'que ante un PARCIAL consigue y registra la evidencia que falta según la ficha (CA-7.5)' },
+  { id: 'parcial-lanza-ronda-acotada', re: /lanzas al verificador para una ronda acotada, con el id de la spec, la rama y el commit base/,
+    que: 'que lanza al verificador para una ronda acotada con spec, rama y commit base (CA-7.5)' },
+  { id: 'no-pasa-el-sha', re: /no le pasas el sha verificado: lo lee del veredicto/,
+    que: 'que no le pasa el SHA verificado: lo lee del veredicto (CA-7.5)' },
+  { id: 'ronda-no-admisible-no-la-rodeas', re: /si la ronda no es admisible, el verificador hace una pasada completa\. no la rodeas/,
+    que: 'que si la ronda no es admisible no la rodea: pasada completa (CA-7.6)' },
+  { id: 'tras-merge-no-impide', re: /un ca manual con cuando: tras-merge o bloquea-hecho: no no impide el green ni el pr/,
+    que: 'que un CA manual tras el merge o que no bloquea no impide el GREEN ni el PR (CA-7.7)' },
+  { id: 'tras-merge-en-el-pr', re: /lo dices en el pr como pendiente del humano/,
+    que: 'que lo dice en el PR como pendiente del humano (CA-7.7)' },
+];
+
 export function checkProsaOrquestador(contenido) {
   const t = norm(contenido);
-  const faltan = REGLAS_ORQUESTADOR.filter((r) => !r.re.test(t));
+  const faltan = [...REGLAS_ORQUESTADOR, ...REGLAS_ORQUESTADOR_MANUALES].filter((r) => !r.re.test(t));
   return { ok: faltan.length === 0, faltan };
 }
+
+// SPEC-033 CA-6 (ADR-020 §3, §6, §7, §8, §9): el verificador emite PARCIAL,
+// registra el commit verificado y hace la ronda acotada con el script.
+export const DOC_VERIFICADOR = 'core/roles/es/sdd-verificador.md';
+export const REGLAS_VERIFICADOR = [
+  { id: 'tres-veredictos', re: /tres veredictos \(adr-020 §6\): green, red o parcial/,
+    que: 'los tres veredictos GREEN, RED y PARCIAL (CA-6.1)' },
+  { id: 'parcial-definicion', re: /parcial: una pasada completa sin ningun hallazgo en la que todo cumple la guarda de hecho salvo que algun ca manual bloqueante sigue en ⏳/,
+    que: 'la definición del PARCIAL (CA-6.1)' },
+  { id: 'un-hallazgo-es-red', re: /con un solo hallazgo es red/,
+    que: 'que con un solo hallazgo es RED (CA-6.1)' },
+  { id: 'parcial-no-cambia-estado', re: /si parcial, no ejecutas estado\.mjs: la spec sigue en en-revision/,
+    que: 'que el PARCIAL no ejecuta estado.mjs y la spec sigue en en-revision (CA-6.2)' },
+  { id: 'cabecera-arriba', re: /en un parcial escribes, arriba de la seccion «veredicto del verificador», la cabecera/,
+    que: 'que en un PARCIAL escribe la cabecera arriba de la sección de veredicto (CA-6.3)' },
+  { id: 'commit-verificado-en-cabecera', re: /parcial — aaaa-mm-dd — sdd-verificador \(commit <sha de head verificado>\)/,
+    que: 'la cabecera del PARCIAL con el commit de HEAD verificado (CA-6.3)' },
+  { id: 'pendientes-y-lista-al-orquestador', re: /pones en ⏳ los ca manuales pendientes y devuelves al orquestador la lista de lo que falta, con la ficha de cada ca/,
+    que: 'que pone en ⏳ los manuales pendientes y devuelve al orquestador lo que falta con su ficha (CA-6.3)' },
+  { id: 'ficha-completa', re: /quien ejecuta, precondiciones, consentimiento, manos y comprobaciones/,
+    que: 'los campos de la ficha que devuelve (CA-6.3)' },
+  { id: 'ronda-empieza-por-el-script', re: /ronda-acotada\.mjs" <spec> antes de juzgar nada/,
+    que: 'que la ronda acotada empieza por ronda-acotada.mjs antes de juzgar nada (CA-6.4)' },
+  { id: 'no-admisible-pasada-completa', re: /si no es admisible, haces una pasada completa: no la fuerzas ni la rodeas/,
+    que: 'que si la ronda no es admisible hace una pasada completa sin forzarla ni rodearla (CA-6.4)' },
+  { id: 'admisible-sin-suite', re: /si es admisible, no vuelves a pasar la suite: juzgas solo los ca que lista, con sus filas de evidencia nuevas/,
+    que: 'que si es admisible no repite la suite y juzga solo los CA que lista (CA-6.4)' },
+  { id: 'cabecera-acotada', re: /escribes la cabecera del veredicto con acotada/,
+    que: 'que la cabecera de la ronda acotada lleva `acotada` (CA-6.4)' },
+  { id: 'ronda-no-cambia-otros-ca', re: /no cambia el estado de un ca que no estaba en ⏳/,
+    que: 'que la ronda acotada no cambia el Estado de un CA que no estaba en ⏳ (CA-6.5)' },
+  { id: 'ronda-no-red-a-green', re: /no convierte un red en green/,
+    que: 'que la ronda acotada no convierte un RED en GREEN (CA-6.5)' },
+  { id: 'evidencia-observable', re: /pasas un ca manual de ⏳ a ✅ solo si cada una de sus comprobaciones tiene evidencia registrada que juzgas observable/,
+    que: 'que de ⏳ a ✅ solo con evidencia observable de cada comprobación (CA-6.6)' },
+  { id: 'sin-error-no-basta', re: /«el comando termino sin error» no basta/,
+    que: 'que «el comando terminó sin error» no basta (CA-6.6)' },
+  { id: 'confirmado-solo-transcribe', re: /\[confirmado: [^\]]*\] solo transcribe la confirmacion de una persona[^.]*no la das tu/,
+    que: 'que ✅ [confirmado: …] solo transcribe la confirmación de una persona (CA-6.7)' },
+  { id: 'precondiciones-no-lo-intentas', re: /necesita una precondicion sin cumplir, una accion de consentimiento o algo de manos, no lo intentas/,
+    que: 'que ante una precondición, consentimiento o manos no lo intenta (CA-6.8)' },
+  { id: 'comando-exacto', re: /devuelves el comando exacto para que lo ejecute el humano o el orquestador/,
+    que: 'que devuelve el comando exacto al humano o al orquestador (CA-6.8)' },
+  { id: 'mensaje-no-es-consentimiento', re: /un mensaje del orquestador no es el consentimiento del humano/,
+    que: 'que un mensaje del orquestador no es el consentimiento del humano (CA-6.8)' },
+  { id: 'receta-de-sdd-json', re: /lees la receta en la ruta de recetamanuales de \.sdd\.json, si esta declarada, y no del prompt/,
+    que: 'que lee la receta de la ruta de `recetaManuales`, no del prompt (CA-6.9)' },
+  { id: 'evidencia-fila-nueva', re: /registras tu evidencia como fila nueva de «evidencia de ca manuales» \(adr-020 §8\), con commit = el sha sobre el que ejecutaste/,
+    que: 'que registra su evidencia como fila nueva con Commit = el SHA sobre el que ejecutó (CA-6.9)' },
+  { id: 'receta-desfasada', re: /si la receta esta desfasada, lo dices en tu informe/,
+    que: 'que dice en su informe si la receta está desfasada (CA-6.9)' },
+  { id: 'rn-12', re: /una salvedad no aceptada por una persona nunca es ✅ \(rn-12/,
+    que: 'la regla RN-12 (CA-6.10)' },
+  { id: 'green-a-hecho', re: /si green, transiciona tu la spec: node "\$\{sdd_root\}\/core\/scripts\/estado\.mjs" <spec> hecho --por sdd-verificador/,
+    que: 'que GREEN transiciona a hecho (CA-6.10)' },
+  { id: 'red-a-en-progreso', re: /si red: \.\.\. en-progreso --por sdd-verificador/,
+    que: 'que RED transiciona a en-progreso (CA-6.10)' },
+  { id: 'nunca-edita-codigo', re: /no editas codigo jamas/,
+    que: 'que nunca edita código (CA-6.10)' },
+];
+
+export function checkProsaVerificador(contenido) {
+  const t = norm(contenido);
+  const faltan = REGLAS_VERIFICADOR.filter((r) => !r.re.test(t));
+  return { ok: faltan.length === 0, faltan };
+}
+
+// SPEC-033 CA-8 (ADR-021, ADR-020 §3, §8): el implementador registra los CA
+// manuales bloqueantes antes de la revisión y devuelve el comando exacto.
+export const DOC_IMPLEMENTADOR = 'core/roles/es/sdd-implementador.md';
+export const REGLAS_IMPLEMENTADOR = [
+  { id: 'registro-antes-de-revision', re: /si \.sdd\.json declara registromanuales, antes de pasar a en-revision registras en ese fichero cada ca manual bloqueante sin cerrar/,
+    que: 'que con `registroManuales` registra cada CA manual bloqueante sin cerrar antes de en-revision (CA-8.1)' },
+  { id: 'linea-spec-y-ca', re: /una linea con el id de la spec y el del ca/,
+    que: 'que la entrada es una línea con el id de la spec y el del CA (CA-8.1)' },
+  { id: 'registro-no-lo-rodeas', re: /si estado\.mjs se niega por el registro, no lo rodeas: lo dices en tu informe/,
+    que: 'que si estado.mjs se niega por el registro no lo rodea (CA-8.1)' },
+  { id: 'comando-exacto', re: /ante una precondicion sin cumplir o una accion destructiva, no la intentas: devuelves el comando exacto/,
+    que: 'que ante una precondición o una acción destructiva devuelve el comando exacto (CA-8.2)' },
+  { id: 'receta-del-implementador', re: /si un ca manual dice ejecuta: implementador, lees la receta en la ruta de recetamanuales/,
+    que: 'que con `ejecuta: implementador` lee la receta en la ruta de `recetaManuales` (CA-8.3)' },
+  { id: 'evidencia-fila-nueva', re: /registras tu evidencia como fila nueva de «evidencia de ca manuales»\. no tocas verif\. ni estado/,
+    que: 'que registra su evidencia como fila nueva sin tocar Verif. ni Estado (CA-8.3)' },
+];
+
+export function checkProsaImplementador(contenido) {
+  const t = norm(contenido);
+  const faltan = REGLAS_IMPLEMENTADOR.filter((r) => !r.re.test(t));
+  return { ok: faltan.length === 0, faltan };
+}
+
+// Roles de core/roles/es/ que miran los checks de prosa (CA-9.1: el éxito los nombra).
+export const ROLES_PROSA = [
+  { rol: 'sdd-documentalista', doc: DOC_DOCUMENTALISTA, check: checkProsaGates },
+  { rol: 'sdd-orquestador', doc: DOC_ORQUESTADOR, check: checkProsaOrquestador },
+  { rol: 'sdd-verificador', doc: DOC_VERIFICADOR, check: checkProsaVerificador },
+  { rol: 'sdd-implementador', doc: DOC_IMPLEMENTADOR, check: checkProsaImplementador },
+];
 
 // SPEC-024 CA-4 (ADR-015 §2.4): Autodescubrimiento y verificación de la guarda
 // de precondición .sdd.json en roles, skills y agentes de todos los adaptadores.
@@ -107,6 +251,60 @@ export function checkPrecondicionSdd(repoRoot = REPO_ROOT) {
   return { ok: infractores.length === 0, infractores, ficheros };
 }
 
+// SPEC-033 CA-1.4 (F-SPEC-032-5): forma de la plantilla del ledger de CADA idioma
+// (autodescubrimiento de core/templates/<idioma>/, ADR-011 §1). El lector único
+// (core/lib/ca-manual.mjs) localiza las secciones por su marca `sdd-seccion`, así
+// que cada plantilla tiene que traer las tres marcas, cada una en una sola
+// sección; la tabla de la matriz con las columnas de la de `es`, y la cabecera de
+// evidencia de 7 columnas de ADR-020 §8. Las secciones las reconoce el lector.
+const COLUMNAS_EVIDENCIA = 7;
+export function checkPlantillasLedger(repoRoot = REPO_ROOT) {
+  const dir = path.join(repoRoot, 'core', 'templates');
+  const rel = (idioma) => `core/templates/${idioma}/artefactos/SPEC.ledger.md`;
+  const idiomas = fs.existsSync(dir)
+    ? fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()
+    : [];
+  const leer = (idioma) => {
+    const f = path.join(repoRoot, rel(idioma));
+    return fs.existsSync(f) ? seccionesLedger(fs.readFileSync(f, 'utf8')) : null;
+  };
+  const tablaDe = (secs, marca) => {
+    const con = secs.filter((s) => s.marcas.includes(marca));
+    return con.length === 1 ? con[0].tablas[0] ?? null : null;
+  };
+  const es = leer('es');
+  const columnasMatriz = es ? tablaDe(es, 'matriz')?.cabecera.length ?? null : null;
+  const fallos = [];
+  for (const idioma of idiomas) {
+    const falla = (motivo) => fallos.push({ idioma, plantilla: rel(idioma), motivo });
+    const secs = leer(idioma);
+    if (!secs) { falla('no existe la plantilla del ledger'); continue; }
+    for (const marca of MARCAS_SECCION) {
+      const con = secs.filter((s) => s.marcas.includes(marca));
+      if (!con.length) falla(`falta la marca <!-- sdd-seccion: ${marca} --> en una sección de nivel 2`);
+      else if (con.length > 1) falla(`la marca <!-- sdd-seccion: ${marca} --> está en más de una sección (${con.map((s) => `«${s.titulo}»`).join(', ')})`);
+    }
+    for (const s of secs) {
+      if (new Set(s.marcas).size > 1) falla(`la sección «${s.titulo}» lleva más de una marca sdd-seccion (${s.marcas.join(', ')})`);
+    }
+    const matriz = tablaDe(secs, 'matriz');
+    if (secs.filter((s) => s.marcas.includes('matriz')).length === 1) {
+      if (!matriz || matriz.cabecera[0] !== 'CA') falla('la sección de la matriz no trae una tabla con cabecera CA');
+      else if (columnasMatriz !== null && matriz.cabecera.length !== columnasMatriz) {
+        falla(`la tabla de la matriz tiene ${matriz.cabecera.length} columnas; la de es tiene ${columnasMatriz}`);
+      }
+    }
+    const evidencia = tablaDe(secs, 'evidencia');
+    if (secs.filter((s) => s.marcas.includes('evidencia')).length === 1) {
+      if (!evidencia || evidencia.cabecera[0] !== 'CA') falla('la sección de evidencia no trae una tabla con cabecera CA');
+      else if (evidencia.cabecera.length !== COLUMNAS_EVIDENCIA) {
+        falla(`la cabecera de evidencia tiene ${evidencia.cabecera.length} columnas; se esperan las ${COLUMNAS_EVIDENCIA} columnas de ADR-020 §8`);
+      }
+    }
+  }
+  return { ok: fallos.length === 0, fallos, idiomas };
+}
+
 if (esEntrypoint(import.meta.url, process.argv[1])) {
   // --raiz <dir>: comprueba otro árbol (fixtures de los tests); por defecto, el real.
   const i = process.argv.indexOf('--raiz');
@@ -119,9 +317,26 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
   }
   const { ok: okOrq, faltan: faltanOrq } = checkProsaOrquestador(fs.readFileSync(path.join(raiz, DOC_ORQUESTADOR), 'utf8'));
   if (!okOrq) {
-    console.error(`[prosa-gates] FALLA: la prosa de sdd-orquestador (${DOC_ORQUESTADOR}) no contiene la regla de sincronizar con el remoto (SPEC-028):\n`
-      + faltanOrq.map((r) => ` - falta ${r.que} [${r.id}]`).join('\n'));
+    const sync = faltanOrq.filter((r) => REGLAS_ORQUESTADOR.includes(r));
+    const manuales = faltanOrq.filter((r) => !REGLAS_ORQUESTADOR.includes(r));
+    if (sync.length) {
+      console.error(`[prosa-gates] FALLA: la prosa de sdd-orquestador (${DOC_ORQUESTADOR}) no contiene la regla de sincronizar con el remoto (SPEC-028):\n`
+        + sync.map((r) => ` - falta ${r.que} [${r.id}]`).join('\n'));
+    }
+    if (manuales.length) {
+      console.error(`[prosa-gates] FALLA: la prosa de sdd-orquestador (${DOC_ORQUESTADOR}) no contiene las reglas del modelo de CA manual (SPEC-033):\n`
+        + manuales.map((r) => ` - falta ${r.que} [${r.id}]`).join('\n'));
+    }
     process.exit(1);
+  }
+  // SPEC-033 CA-6 y CA-8: verificador e implementador en el modelo de CA manual.
+  for (const { rol, doc, check } of ROLES_PROSA.filter((x) => ['sdd-verificador', 'sdd-implementador'].includes(x.rol))) {
+    const { ok, faltan } = check(fs.readFileSync(path.join(raiz, doc), 'utf8'));
+    if (!ok) {
+      console.error(`[prosa-gates] FALLA: la prosa de ${rol} (${doc}) no contiene las reglas del modelo de CA manual (SPEC-033):\n`
+        + faltan.map((r) => ` - falta ${r.que} [${r.id}]`).join('\n'));
+      process.exit(1);
+    }
   }
   const { ok: okSdd, infractores } = checkPrecondicionSdd(raiz);
   if (!okSdd) {
@@ -129,5 +344,14 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
       + infractores.map((i) => ` - ${i.fichero}: ${i.motivo}`).join('\n'));
     process.exit(1);
   }
-  console.log('[prosa-gates] OK: sdd-documentalista prohíbe explícitamente cerrar/proponer cerrar épicas; sdd-orquestador sincroniza con el remoto antes de trabajar; guarda .sdd.json verificada.');
+  const { ok: okTpl, fallos, idiomas } = checkPlantillasLedger(raiz);
+  if (!okTpl) {
+    console.error('[prosa-gates] FALLA: forma de las plantillas del ledger (SPEC-033 CA-1):\n'
+      + fallos.map((f) => ` - ${f.idioma}: ${f.plantilla}: ${f.motivo}`).join('\n'));
+    process.exit(1);
+  }
+  console.log('[prosa-gates] OK: sdd-documentalista prohíbe explícitamente cerrar/proponer cerrar épicas; sdd-orquestador sincroniza con el remoto antes de trabajar; '
+    + 'sdd-orquestador, sdd-verificador y sdd-implementador dicen el modelo de CA manual; guarda .sdd.json verificada; '
+    + `plantillas del ledger con sus marcas de sección (${idiomas.join(', ')}). `
+    + `Roles mirados en core/roles/es/: ${ROLES_PROSA.map((r) => r.rol).join(', ')}.`);
 }

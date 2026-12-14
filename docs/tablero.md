@@ -1,7 +1,7 @@
 <!-- GENERADO por tremen-sdd (scripts/tablero.mjs). NO EDITAR A MANO. -->
 # Tablero
 
-Actualizado: 2026-11-26
+Actualizado: 2026-12-14
 
 ## EPIC-001 — tremen-sdd-multi-harness (hecho)
 
@@ -66,6 +66,7 @@ Actualizado: 2026-11-26
 |---|---|---|
 | SPEC-030 — ficha-de-ca-manual-formato-validacion-y-cierre-que-la-respeta | hecho | 2026-11-26 (sdd-verificador) |
 | SPEC-032 — evidencia-de-ca-manuales-y-ronda-acotada | hecho | 2026-11-26 (sdd-verificador) |
+| SPEC-033 — roles-del-orquestador-y-del-verificador-en-el-modelo-de-ca-manual | hecho | 2026-12-14 (sdd-verificador) |
 
 ## EPIC-009 — trabajo-en-paralelo-e-integracion (borrador)
 
@@ -118,6 +119,6 @@ Actualizado: 2026-11-26
 
 ## Resumen
 
-- hecho: 30
+- hecho: 31
 - bloqueada: 1
 - aprobada: 1

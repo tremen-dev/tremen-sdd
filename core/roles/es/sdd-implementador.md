@@ -21,6 +21,21 @@ de ellos. Cada CA lleva su test. Mantienes tu mitad del ledger.
 6. Al terminar: transiciona a `en-revision`, rellena "Cómo retomar (handoff)"
    del ledger y devuelve un informe corto (qué CA cubriste, con qué ficheros).
 
+## CA manuales (ADR-020, ADR-021)
+Solo en una spec del modelo: la que tiene algún CA marcado `[manual]`.
+
+- **Registro antes de la revisión.** Si `.sdd.json` declara `registroManuales`,
+  antes de pasar a `en-revision` registras en ese fichero cada CA manual
+  bloqueante sin cerrar: una línea con el id de la spec y el del CA (ADR-021 §1 y
+  §2). Si `estado.mjs` se niega por el registro, no lo rodeas: lo dices en tu
+  informe.
+- **Comando exacto** (ADR-020 §3). Ante una precondición sin cumplir o una acción
+  destructiva, no la intentas: devuelves el comando exacto para que lo ejecute el
+  humano o el orquestador.
+- **Tu evidencia, como fila nueva.** Si un CA manual dice `ejecuta: implementador`,
+  lees la receta en la ruta de `recetaManuales` y registras tu evidencia como fila
+  nueva de «Evidencia de CA manuales». No tocas Verif. ni Estado.
+
 ## Reglas duras
 - Precondición de activación: si no existe `.sdd.json` en la raíz del proyecto,
   `tremen-sdd` no está activo en este repositorio. PARA inmediatamente: no

@@ -218,17 +218,27 @@ const celdas = (linea) => linea.trim().replace(/^\|/, '').replace(/\|$/, '').spl
 const ID_CA = /^CA-M?\d+$/;
 const idDeCelda = (celda) => (celda ?? '').replace(/\*/g, '').trim();
 
-// --- Secciones del ledger (SPEC-032 CA-1, F-SPEC-030-2) ---
+// --- Secciones del ledger (SPEC-032 CA-1, F-SPEC-030-2; SPEC-033 CA-1) ---
 //
 // La matriz y la tabla de evidencia se localizan por el título de su sección de
 // nivel 2, no por el orden de las tablas. Una sección acaba en el siguiente
 // encabezado de nivel 1 o 2. Los títulos (y la cabecera de la evidencia) salen
-// de la plantilla del ledger de cada idioma: aquí no hay una segunda copia.
+// de la plantilla del ledger de cada idioma: aquí no hay una segunda copia. En la
+// plantilla, cada sección que leen los scripts lleva una marca que no se traduce,
+// `<!-- sdd-seccion: <nombre> -->` (F-SPEC-032-5): el título sale de la marca, no
+// del orden de las secciones ni de cuál trae una tabla.
 
 const PLANTILLAS = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'templates');
 const IDIOMA_ORIGEN = 'es';
 const ENCABEZADO = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 const esLineaTabla = (l) => /^\s*\|/.test(l);
+// Las marcas de sección que leen los scripts (identificadores: no se traducen).
+export const MARCAS_SECCION = Object.freeze(['matriz', 'evidencia', 'veredicto']);
+const MARCA_SECCION = /<!--\s*sdd-seccion:\s*([a-z-]+)\s*-->/g;
+// Centinela con el que la marca sobrevive a lineasVisibles (que borra los
+// comentarios) y sigue sin contar dentro de un bloque de código.
+const CENTINELA = '\u0000sdd-seccion:';
+const CENTINELA_RE = /\u0000sdd-seccion:([a-z-]+)\u0000/g;
 
 // Secciones de nivel 2: [{ titulo, desde, hasta }] (índices de línea, hasta exclusivo).
 function secciones(lineas) {
@@ -261,24 +271,42 @@ function tablas(lineas, desde, hasta) {
   return out;
 }
 
+// Secciones de nivel 2 de un texto de ledger (o de su plantilla), con sus marcas
+// `sdd-seccion` y sus tablas: [{ titulo, linea, marcas: [nombre], tablas }]. Las
+// marcas dentro de un bloque de código no cuentan.
+export function seccionesLedger(texto) {
+  const marcado = texto.replace(MARCA_SECCION, (_, m) => `${CENTINELA}${m}\u0000`);
+  const lineas = lineasVisibles(marcado);
+  return secciones(lineas).map((s) => ({
+    titulo: s.titulo,
+    linea: s.desde,
+    marcas: lineas.slice(s.desde, s.hasta).flatMap((l) => [...l.matchAll(CENTINELA_RE)].map((m) => m[1])),
+    tablas: tablas(lineas, s.desde, s.hasta),
+  }));
+}
+
 const cacheTitulos = new Map();
 
-// { matriz, evidencia, cabeceraEvidencia } de la plantilla del ledger del idioma
-// (core/templates/<idioma>/artefactos/SPEC.ledger.md; si no existe, la de `es`).
-// La matriz es la primera sección de la plantilla que trae una tabla; la
-// evidencia, la segunda (CA-3: va detrás de la matriz).
+// { matriz, evidencia, veredicto, cabeceraEvidencia } de la plantilla del ledger
+// del idioma (core/templates/<idioma>/artefactos/SPEC.ledger.md; si no existe, la
+// de `es`). El título de cada sección es el de la única sección de la plantilla
+// que lleva su marca. Sin la marca, o con la marca en más de una sección, el
+// título es null: el lector no adivina, y quien lo usa falla del lado seguro.
 export function titulosLedger(idioma = IDIOMA_ORIGEN) {
   if (cacheTitulos.has(idioma)) return cacheTitulos.get(idioma);
   const ruta = (i) => path.join(PLANTILLAS, i, 'artefactos', 'SPEC.ledger.md');
   const fichero = fs.existsSync(ruta(idioma)) ? ruta(idioma) : ruta(IDIOMA_ORIGEN);
-  const lineas = lineasVisibles(fs.readFileSync(fichero, 'utf8'));
-  const conTabla = secciones(lineas)
-    .map((s) => ({ titulo: s.titulo, tablas: tablas(lineas, s.desde, s.hasta) }))
-    .filter((s) => s.tablas.length);
+  const secs = seccionesLedger(fs.readFileSync(fichero, 'utf8'));
+  const unica = (marca) => {
+    const con = secs.filter((s) => s.marcas.includes(marca));
+    return con.length === 1 ? con[0] : null;
+  };
+  const evidencia = unica('evidencia');
   const titulos = {
-    matriz: conTabla[0]?.titulo ?? null,
-    evidencia: conTabla[1]?.titulo ?? null,
-    cabeceraEvidencia: conTabla[1]?.tablas[0].cabecera ?? [],
+    matriz: unica('matriz')?.titulo ?? null,
+    evidencia: evidencia?.titulo ?? null,
+    veredicto: unica('veredicto')?.titulo ?? null,
+    cabeceraEvidencia: evidencia?.tablas[0]?.cabecera ?? [],
   };
   cacheTitulos.set(idioma, titulos);
   return titulos;
@@ -305,7 +333,7 @@ export function leerLedger(texto, idioma = IDIOMA_ORIGEN) {
 
   let matriz = null;
   const tablasMatriz = tablasDe(t.matriz).filter((x) => x.cabecera[0] === 'CA');
-  if (!tablasMatriz.length) errores.push({ codigo: 'sin-matriz', vars: { titulo: t.matriz } });
+  if (!tablasMatriz.length) errores.push({ codigo: 'sin-matriz', vars: { titulo: t.matriz ?? '<!-- sdd-seccion: matriz -->' } });
   else if (tablasMatriz.length > 1) {
     errores.push({ codigo: 'matriz-ambigua', vars: { titulo: t.matriz, lineas: tablasMatriz.map((x) => x.linea).join(', ') } });
   } else {
@@ -337,7 +365,74 @@ export function leerLedger(texto, idioma = IDIOMA_ORIGEN) {
       };
     }
   }
-  return { matriz, evidencia, errores, columnasEvidencia: t.cabeceraEvidencia };
+  return { matriz, evidencia, errores, columnasEvidencia: t.cabeceraEvidencia, veredictos: veredictosDe(secs, lineas, t) };
+}
+
+// --- Cabecera del veredicto (ADR-020 §6, SPEC-033 CA-2) ---
+//
+// Una línea `**TIPO — AAAA-MM-DD — firma**` y, detrás, entre paréntesis, tokens
+// entre backticks: `commit <SHA>` y, en una ronda acotada, `acotada`. TIPO,
+// `commit` y `acotada` son identificadores (no se traducen). Los veredictos se
+// añaden arriba: el primero de la sección es el vigente.
+export const TIPOS_VEREDICTO = Object.freeze(['GREEN', 'RED', 'PARCIAL']);
+const INICIO_VEREDICTO = new RegExp(`^\\*\\*(${TIPOS_VEREDICTO.join('|')}) — `);
+const FORMA_VEREDICTO = /^\*\*([A-Z]+) — (.+?) — (.+?)\*\*(.*)$/;
+export const FIRMA_VEREDICTO = 'sdd-verificador';
+
+function veredictosDe(secs, lineas, t) {
+  const sec = secs.filter((s) => s.titulo === t.veredicto);
+  if (!t.veredicto || sec.length !== 1) return [];
+  const out = [];
+  for (let i = sec[0].desde; i < sec[0].hasta; i++) {
+    const l = lineas[i].trim();
+    const inicio = l.match(INICIO_VEREDICTO);
+    if (!inicio) continue;
+    const v = { tipo: inicio[1], fecha: null, firma: null, commit: null, acotada: false, linea: i + 1, forma: false, valorCommit: null, texto: l };
+    const m = l.match(FORMA_VEREDICTO);
+    if (m) {
+      v.forma = true;
+      v.fecha = m[2].trim();
+      v.firma = m[3].trim();
+      const tokens = [...(m[4].match(/^\s*\(([^)]*)\)/)?.[1] ?? '').matchAll(/`([^`]*)`/g)].map((x) => x[1].trim());
+      const commit = tokens.find((x) => /^commit(\s|$)/.test(x));
+      if (commit !== undefined) {
+        v.valorCommit = commit.slice('commit'.length).trim();
+        if (COMMIT.test(v.valorCommit)) v.commit = v.valorCommit;
+      }
+      v.acotada = tokens.includes('acotada');
+    }
+    out.push(v);
+  }
+  return out;
+}
+
+const publico = ({ tipo, fecha, firma, commit, acotada, linea }) => ({ tipo, fecha, firma, commit, acotada, linea });
+
+// El veredicto vigente de un ledger (texto): { tipo, fecha, firma, commit, acotada, linea } o null.
+export function leerVeredicto(texto, idioma = IDIOMA_ORIGEN) {
+  return veredictoVigente(leerLedger(texto, idioma));
+}
+
+// El veredicto vigente de lo que devuelve leerLedger, o null.
+export function veredictoVigente(ledger) {
+  const v = ledger.veredictos?.[0];
+  return v ? publico(v) : null;
+}
+
+// Errores de las cabeceras de PARCIAL (CA-2.3): { linea, codigo, vars } con codigo
+// veredicto-forma | veredicto-fecha | veredicto-firma | veredicto-commit. GREEN y
+// RED no se exigen con este formato (no rompe ledgers antiguos).
+export function erroresVeredicto(ledger) {
+  const errores = [];
+  for (const v of ledger.veredictos ?? []) {
+    if (v.tipo !== 'PARCIAL') continue;
+    const err = (codigo, vars = {}) => errores.push({ linea: v.linea, codigo, vars: { tipo: v.tipo, ...vars } });
+    if (!v.forma) { err('veredicto-forma', { texto: v.texto }); continue; }
+    if (!FECHA.test(v.fecha)) err('veredicto-fecha', { valor: v.fecha });
+    if (v.firma !== FIRMA_VEREDICTO) err('veredicto-firma', { valor: v.firma, firma: FIRMA_VEREDICTO });
+    if (!v.commit) err('veredicto-commit', { valor: v.valorCommit ?? '' });
+  }
+  return errores;
 }
 
 function agrupar(lista, clave) {
@@ -515,13 +610,14 @@ export function enRegistro(texto, idSpec, idCa) {
 const esPendiente = (celda) => analizarEstado(celda).base === '⏳';
 const mismasCeldas = (a, b) => a.length === b.length && a.every((c, i) => c === b[i]);
 
-// Compara la matriz y la evidencia del ledger en el commit verificado V (`enV`)
+// Compara la matriz y la evidencia del ledger en P, el commit que trae el PARCIAL
+// vigente (`enV`; SPEC-033 CA-3.3, antes el commit verificado V de SPEC-032),
 // con las del ledger de trabajo (`hoy`), los dos de leerLedger. Devuelve
 //   { motivos: [{ codigo, ...vars }], pendientes: [ids en ⏳ en V], nuevas: [filas de evidencia nuevas] }.
 // No mira git: qué commit es cada fila nueva lo comprueba quien llama.
 export function compararRonda(cas, enV, hoy) {
   const motivos = [];
-  for (const [nombre, l] of [['V', enV], ['hoy', hoy]]) {
+  for (const [nombre, l] of [['P', enV], ['hoy', hoy]]) {
     for (const e of l.errores) motivos.push({ codigo: 'ledger', donde: nombre, error: e.codigo, ...e.vars });
   }
   if (!enV.matriz || !hoy.matriz) return { motivos, pendientes: [], nuevas: [] };

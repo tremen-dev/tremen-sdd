@@ -15,6 +15,11 @@ export const CABECERA_MATRIZ = '| CA | Implementado (fichero) | Test (fichero/ca
 export const CABECERA_EVIDENCIA = '| CA | Entorno | Ejecutó | Observado | Commit | Fecha | Notas |';
 export const SHA40 = '1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d';
 
+// Cabecera de un veredicto (SPEC-033 CA-2): **TIPO — fecha — firma** (`token`, …).
+export const cabeceraVeredicto = (tipo, tokens = [], { fecha = '2026-11-27', firma = 'sdd-verificador' } = {}) =>
+  `**${tipo} — ${fecha} — ${firma}**` + (tokens.length ? ` (${tokens.map((x) => '`' + x + '`').join(', ')})` : '');
+export const cabeceraParcial = (sha, opciones) => cabeceraVeredicto('PARCIAL', [`commit ${sha}`], opciones);
+
 // Filas de matriz: { 'CA-1': '✅' } o [['CA-1', '✅'], …] (para repetir un id).
 export const filasMatriz = (estados) => (Array.isArray(estados) ? estados : Object.entries(estados))
   .map(([ca, e]) => `| ${ca} | x.mjs | x.test.mjs | ok | ${e} |`);
@@ -31,8 +36,9 @@ export const tabla = (cabecera, filas) => {
 // Ledger con secciones. `matriz`: estados (ver filasMatriz) o null (sin sección
 // de matriz). `evidencia`: filas de evidencia o null (sin sección). `antes`:
 // líneas que van en «Resumen», antes de la matriz. `evidenciaPrimero`: la sección
-// de evidencia va delante de la de la matriz.
-export function ledgerSecciones({ matriz = {}, evidencia = [], antes = [], evidenciaPrimero = false, cabeceraEvidencia = CABECERA_EVIDENCIA } = {}) {
+// de evidencia va delante de la de la matriz. `veredicto`: líneas de la sección
+// «Veredicto del verificador» (SPEC-033 CA-2).
+export function ledgerSecciones({ matriz = {}, evidencia = [], antes = [], evidenciaPrimero = false, cabeceraEvidencia = CABECERA_EVIDENCIA, veredicto = [] } = {}) {
   const secMatriz = matriz === null ? [] : ['## Matriz de criterios de aceptación', '<!-- comentario -->',
     ...tabla(CABECERA_MATRIZ, filasMatriz(matriz)), ''];
   const secEvidencia = evidencia === null ? [] : ['## Evidencia de CA manuales', '<!-- solo se añaden filas -->',
@@ -41,7 +47,7 @@ export function ledgerSecciones({ matriz = {}, evidencia = [], antes = [], evide
     '---', 'id: SPEC-001', 'tipo: ledger', 'epica: EPIC-001', '---', '# Ledger — SPEC-001', '',
     '## Resumen', '- Fase: x', ...antes, '',
     ...(evidenciaPrimero ? [...secEvidencia, ...secMatriz] : [...secMatriz, ...secEvidencia]),
-    '## Veredicto del verificador', '', '## Salvedades / follow-ups', '',
+    '## Veredicto del verificador', ...veredicto, '', '## Salvedades / follow-ups', '',
   ].join('\n');
 }
 
@@ -92,7 +98,9 @@ export function escribe(raiz, rel, texto) {
   fs.writeFileSync(f, texto);
 }
 
+// Sin `desde`, la ronda lee el commit verificado del veredicto PARCIAL (SPEC-033 CA-3).
 export function ronda(p, desde) {
-  const r = spawnSync(process.execPath, [RONDA, p.spec, '--desde', desde], { cwd: p.raiz, encoding: 'utf8' });
+  const args = desde === undefined ? [] : ['--desde', desde];
+  const r = spawnSync(process.execPath, [RONDA, p.spec, ...args], { cwd: p.raiz, encoding: 'utf8' });
   return { code: r.status, out: r.stdout + r.stderr };
 }
