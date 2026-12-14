@@ -11,17 +11,19 @@
 // core/lib/require-spec.mjs (RN-01/RN-03), la MISMA que consumen los hooks L1 de
 // Claude/Kimi y el pre-commit L2. Este módulo es solo un SHIM: normaliza el payload
 // de opencode e invoca esa lógica; no reimplementa el parseo de rama ni de estado.
+import path from 'node:path';
 import { execSync } from 'node:child_process';
-import { readConfig, esRutaVigilada, TOOLS_ESCRITURA, SddGateError, esSddJsonDe, mensajeSddJsonIlegible } from './_comun.mjs';
+import { readConfig, raizSddDelFichero, esRutaVigilada, TOOLS_ESCRITURA, SddGateError, esSddJsonDe, mensajeSddJsonIlegible } from './_comun.mjs';
 import { evaluarRequireSpec } from '../core/lib/require-spec.mjs';
 
 // Factory de plugin de opencode: named async export que recibe el contexto
 // { project, client, $, directory, worktree } y devuelve el objeto de hooks
 // (opencode.ai/docs/plugins, 2026-07-23). Firmas confirmadas contra doc real.
 export const RequireSpecPlugin = async ({ directory, worktree } = {}) => {
-  // Raíz del proyecto para git y .sdd.json: el worktree (raíz del repo) o, en su
-  // defecto, el directorio de trabajo del contexto del plugin.
-  const cwd = worktree || directory || process.cwd();
+  // Directorio de la sesión: el worktree (raíz del repo) o, en su defecto, el
+  // directorio de trabajo del contexto del plugin. Solo sirve para hacer absoluta
+  // una ruta relativa: la raíz para git y .sdd.json es la del FICHERO (ADR-022).
+  const sesion = worktree || directory || process.cwd();
   return {
     // tool.execute.before(input, output): input.tool = nombre de la tool;
     // output.args.filePath = ruta del fichero (cuando la tool la trae). `throw`
@@ -33,19 +35,22 @@ export const RequireSpecPlugin = async ({ directory, worktree } = {}) => {
         if (!TOOLS_ESCRITURA.includes(tool)) return; // read u otras: no se deniega
         const filePath = output?.args?.filePath ?? '';
         if (!filePath) return;
-        const lectura = readConfig(cwd);
+        const ruta = path.resolve(sesion, filePath);
+        const raiz = raizSddDelFichero(ruta);
+        if (!raiz) return; // el fichero no es de un proyecto tremen-sdd (ADR-022 §3)
+        const lectura = readConfig(raiz);
         if (lectura.estado === 'ausente') return; // proyecto sin tremen-sdd (ADR-015)
         if (lectura.estado === 'ilegible') {
-          // Configuración ilegible: estado determinado, no fallo (ADR-017 §2).
-          // Deniega toda escritura salvo la del propio .sdd.json.
-          if (esSddJsonDe(cwd, filePath)) return;
+          // Configuración ilegible: estado determinado, no fallo (ADR-017 §2), en
+          // el proyecto del fichero. Deniega toda escritura salvo la de su .sdd.json.
+          if (esSddJsonDe(raiz, ruta)) return;
           throw new SddGateError(mensajeSddJsonIlegible(lectura));
         }
         const cfg = lectura.config;
         if (cfg.gates?.requireSpec === false) return; // gate desactivado
-        if (!esRutaVigilada(cfg, cwd, filePath)) return; // ruta no vigilada
-        const rama = execSync('git rev-parse --abbrev-ref HEAD', { cwd, stdio: ['pipe', 'pipe', 'ignore'] }).toString().trim();
-        const { permitido, motivo } = evaluarRequireSpec({ rama, cwd });
+        if (!esRutaVigilada(cfg, raiz, ruta)) return; // ruta no vigilada
+        const rama = execSync('git rev-parse --abbrev-ref HEAD', { cwd: raiz, stdio: ['pipe', 'pipe', 'ignore'] }).toString().trim();
+        const { permitido, motivo } = evaluarRequireSpec({ rama, cwd: raiz });
         if (!permitido) throw new SddGateError(motivo); // violación determinada: DENIEGA
       } catch (e) {
         if (e instanceof SddGateError) throw e; // propaga el deny (aborta la tool)

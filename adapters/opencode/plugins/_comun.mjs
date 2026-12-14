@@ -4,9 +4,14 @@
 // core/lib/require-spec.mjs (RN-01/RN-03). Análogo al _comun.mjs de Kimi.
 import path from 'node:path';
 import { leerSddJson, esSddJsonDe } from '../core/lib/sdd-json.mjs';
+import { raizSddDelFichero } from '../core/lib/entrypoint.mjs';
 import { mensajeSddJsonIlegible } from '../core/lib/sdd-json-mensaje.mjs';
 
 export { esSddJsonDe, mensajeSddJsonIlegible };
+
+// Raíz del gate (ADR-022): la del FICHERO tocado, con la función única del núcleo
+// (SPEC-034 CA-1). El directorio del contexto solo hace absoluta una ruta relativa.
+export { raizSddDelFichero };
 
 // Tools de ESCRITURA que el gate vigila. En opencode la categoría de permiso `edit`
 // cubre edit/write/patch (opencode.ai/docs/permissions, 2026-07-23); a nivel de

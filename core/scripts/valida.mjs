@@ -47,6 +47,17 @@ export function validateFile(ruta, docsDir) {
   return errores;
 }
 
+// SPEC-034 CA-5 (entrada 71): errores del artefacto TOCADO, para el hook de
+// calidad. Para un ledger son los que valida.mjs da de él: los del propio ledger
+// y, si su spec existe en la misma carpeta, los de esa spec (que es la que
+// comprueba la matriz y la evidencia de los CA manuales, SPEC-032). Para
+// cualquier otro artefacto, los de validateFile.
+export function validateTouched(ruta, docsDir) {
+  if (!ruta.endsWith('.ledger.md')) return validateFile(ruta, docsDir);
+  const spec = ruta.replace(/\.ledger\.md$/, '.md');
+  return [...validateFile(ruta, docsDir), ...(fs.existsSync(spec) ? validateFile(spec, docsDir) : [])];
+}
+
 // SPEC-030 CA-2/CA-3 (ADR-020 §11): solo una spec con algún CA [manual] (y su
 // ledger) se valida contra el modelo. El reconocimiento es del lector único.
 function erroresModeloCaManual(ruta, docsDir, t) {
