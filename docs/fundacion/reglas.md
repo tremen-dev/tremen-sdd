@@ -3,6 +3,11 @@
 > Numeradas y estables: las specs y ADRs las citan como RN-xx. No se borran;
 > se marcan derogadas con fecha y motivo.
 >
+> Una RN propuesta en una spec o en un ADR no tiene número hasta que se escribe
+> en este fichero: mientras tanto se cita como `RN-NN`, y toma el siguiente
+> número libre el día que se aplica, tras la firma del gate. Su texto nombra el
+> ADR o la spec que la propuso, que es como se la encuentra desde ellos.
+>
 > El "negocio" de este repo es el propio método SDD. Estas RN codifican los
 > invariantes ya vigentes del método y de su repo; no son propuestas nuevas.
 > Cada una está redactada para ser verificable (por un hook, un check de CI o
@@ -108,3 +113,35 @@
   sin fecha, y `estado.mjs` niega `hecho` a una spec con un CA bloqueante en `⚠️`, en
   las specs con algún CA `[manual]` (SPEC-030). La plantilla del ledger y el rol del
   verificador dicen esta misma regla.
+
+- **RN-13 — Un documento de verdad solo afirma lo verificable o lo remitido.** Toda
+  afirmación de `FOUNDATION.md`, `docs/fundacion/` y `README.md` pertenece a una de tres
+  clases (ADR-012):
+  **(a) verificable** — referencia a un artefacto (`RN-NN`, `ADR-NNN`, `SPEC-NNN`,
+  `EPIC-NNN`) o ruta anclada desde la raíz del repo; cifra o enumeración de un inventario
+  **con su marcador** (gramática: anexo B de SPEC-018); o cita literal de un dato de
+  fuente canónica única;
+  **(b) remitida a su fuente** — enuncia la forma y **apunta** al artefacto que es
+  autoridad, sin reproducir su contenido (el estado de una spec vive en su frontmatter, no
+  narrado aquí). Toda afirmación sobre una herramienta externa es de esta clase: se ancla
+  con **versión y fecha** o se marca explícitamente como **hipótesis**;
+  <!-- sdd:volatil-ok RN-13 cita el léxico de la clase (c) como ejemplo, no lo afirma -->
+  **(c) prohibida por volátil** — estado de progreso ("aún no", "pendiente", "en curso"),
+  futuros ("migrará a", "está en el roadmap"), presentes sin datar ("hoy instalar
+  exige…", "por ahora…") y cifras sin marcador. **No se escribe**: vive en la épica,
+  spec, ADR, ledger o roadmap que la posee, y desde aquí se toma en forma (b).
+  Las afirmaciones de juicio, intención o motivación quedan **fuera** de esta regla y no
+  se verifican. Los ADRs, las specs, los ledgers y las épicas quedan fuera del ámbito por
+  ser registro fechado de su momento (ADR-012 §4); los ADRs, además, son inmutables
+  (RN-04).
+  Verificable: por inspección, al escribir o revisar el documento: su dueño (RN-08) no
+  escribe, y el gate humano no acepta, una afirmación que no sea de clase (a) ni (b); se
+  rechaza citando esta regla y la clase. Los casos ejecutables de
+  `tools/tests/fixtures/afirmaciones/` (SPEC-018) ejemplifican cada clase. Automatizar
+  esta comprobación es el criterio de éxito CE-2 de EPIC-005, y su estado vive en esa
+  épica.
+  Fijada por ADR-012 §5 y redactada en SPEC-018 (anexo A); la firmó Alberto Fojo el
+  2026-12-14. ADR-012 §5 y ADR-016 la citan como «RN-12», el número con el que se
+  redactó: antes de su firma, la regla de la salvedad de ADR-020 se aplicó como RN-12
+  (2026-11-26). Los ADRs no se editan (RN-04); en ellos, «la RN-12 de SPEC-018» es esta
+  regla.

@@ -513,6 +513,10 @@ inexistente el día que se escribe—.
   deuda ni olvido: es el patrón de frontera de SPEC-016 aplicado (CA-9). El texto,
   el test y el punto de aplicación están arriba, listos. **Destino: gate de esta
   spec.**
+  **CERRADO el 2026-12-14** (sdd-arquitecto): el gate firmó el anexo A y la regla
+  se aplicó a `docs/fundacion/reglas.md` como **RN-13**, en un commit posterior al
+  de la firma (CA-9). Queda el lado de la matriz: el test de CA-1 y la fila CA-1
+  (`✅ [salvedad: …]`, que transcribe el verificador). Ver la nota del handoff.
 - **F-SPEC-018-6 — el marcador dentro de una celda de tabla es legible al
   renderizar pero incómodo en el fuente.** Ver la sección de legibilidad. No
   bloquea; conviene que la spec #3 lo tenga delante antes de marcar `dominio.md`,
@@ -752,6 +756,29 @@ prohíbe escribir ahí antes de la firma. En cuanto el gate firme el anexo A:
 **después** de la entrada de firma—; (2) añadir el texto al final de
 `reglas.md`; (3) añadir el test de CA-1 que está escrito arriba; (4) actualizar la
 nota de `inventarios.json` (el inventario `reglas` pasa de 11 a 12).
+
+> **Nota del 2026-12-14 (sdd-arquitecto), tras la firma.** La regla es **RN-13**,
+> no RN-12 (ver *Decisiones del gate registradas*, 2026-12-14). Pasos (1) y (2)
+> hechos, en ese orden y en commits distintos. Lo que queda, con el número
+> corregido:
+> - **(3) Test de CA-1** (sdd-implementador): cabecera `/^- \*\*RN-13 —/m`, y las
+>   tres clases y la cláusula de herramienta externa buscadas **dentro del bloque
+>   de RN-13** (separado como en `tools/tests/regla-salvedad.test.mjs`), no en todo
+>   `reglas.md`. Más las citas a «RN-12» que designan esta regla en
+>   `tools/tests/fixtures/afirmaciones/casos.json` (tres `nota`),
+>   `tools/tests/fixtures/afirmaciones/LEEME.md` y un comentario de
+>   `tools/tests/oraculo-afirmaciones.test.mjs`.
+> - **(4) `inventarios.json`**: el inventario `reglas` pasa a **13**, no a 12. La
+>   RN-12 de la salvedad (ADR-020) ya lo había subido a 12 el 2026-11-26 sin que
+>   nada lo notara: es F-V-5 ocurriendo de verdad.
+> - **Fila CA-1 de la matriz**: Implementado/Test los rellena el implementador;
+>   Verif./Estado el verificador, que transcribe la salvedad aceptada por el humano
+>   (RN-12): `✅ [salvedad: Alberto Fojo, 2026-12-14]`, con el motivo «RN-13 en vez
+>   de RN-12 por choque de numeración con la RN-12 de ADR-020».
+> - **Follow-up del anexo A, reubicado**: con la variante B, RN-13 no describe
+>   ningún check. Que la cláusula «Verificable» pase a nombrar el check de CE-2
+>   cuando exista es un **CA de la spec de CE-2 de EPIC-005** (la #2), no texto de
+>   la RN; quien la especifique lo incluye.
 
 **Dónde sigue el trabajo.** La spec #2 de EPIC-005 (el check) arranca leyendo
 `tools/tests/fixtures/afirmaciones/LEEME.md`, que trae el bucle de RED entero. No
