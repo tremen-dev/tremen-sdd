@@ -26,6 +26,7 @@ epica: EPIC-FIX
 | CA-7 | | | | ❌ |
 | CA-8 | | | | ❌ |
 | CA-9 | | | | ❌ |
+| CA-10 | | | | ❌ |
 
 ## Evidencia de CA manuales
 <!-- sdd-seccion: evidencia -->

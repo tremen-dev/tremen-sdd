@@ -8,7 +8,8 @@ historial:
 # ADR-022: La raíz de los gates L1 es la del fichero tocado
 
 - Deciders: propone sdd-arquitecto; aprueba Alberto Fojo (pendiente, gate humano de
-  SPEC-034).
+  SPEC-034). En la revisión del 2026-12-14, Alberto Fojo decidió que §3 es una precisión
+  de ADR-017 §2 y no una supersesión, y que el follow-up del monorepo va a EPIC-FIX.
 - Specs relacionadas: **SPEC-034** (EPIC-FIX) lo materializa. Origen: entrada 69 de
   `docs/mejoras-propuestas.md` (xana-pensa, 2026-12-04).
   - **Supersede parcialmente ADR-016 §2**, solo en la frase «Los hooks, que trabajan
@@ -80,7 +81,7 @@ relativa del payload.
     tablero);
   - pregunta la rama a git, con `cwd` en la raíz;
   - busca la spec (`evaluarRequireSpec({ rama, cwd: raíz })`) y valida contra
-    `<raíz>/docs`;
+    `<raíz>/docs` el artefacto o el ledger tocado (SPEC-034 absorbe la entrada 71);
   - busca la configuración del linter y lo ejecuta con `cwd` en la raíz;
   - resuelve el idioma de sus mensajes.
 
@@ -126,13 +127,13 @@ fija con un test, sin tocar el pre-commit.
 ### Negativas / follow-ups
 - **Cambio visible**: una sesión abierta fuera de un proyecto tremen-sdd que escribe en
   uno pasa a estar gobernada por sus gates. Es lo que pide ADR-015 (la activación es
-  del repositorio), pero hoy no pasa. Va al CHANGELOG (SPEC-034 CA-8).
+  del repositorio), pero hoy no pasa. Va al CHANGELOG (SPEC-034 CA-9).
 - Cada escritura sube directorios hasta encontrar `.sdd.json` o `.git`. Son pocas
   llamadas a `fs.existsSync` por nivel, menos que el proceso de git que ya lanza
   require-spec.
 - **L1 y L2 pueden ver raíces distintas en un monorepo** con `.sdd.json` en un
   subdirectorio: L1 lo encuentra y el pre-commit lo busca en la raíz de git. Ya pasaba
-  antes de este ADR. Queda como follow-up sin destino (nota 5 de SPEC-034).
+  antes de este ADR. Queda como follow-up F-SPEC-034-1, con destino EPIC-FIX.
 
 ## Alternativas consideradas
 
