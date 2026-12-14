@@ -100,6 +100,7 @@ Actualizado: 2026-12-14
 | SPEC-028 — trabajar-sobre-la-base-remota | hecho | 2026-11-23 (sdd-verificador) |
 | SPEC-029 — esquema-de-sdd-json-un-campo-mal-tipado-no-apaga-los-gates | hecho | 2026-11-23 (sdd-verificador) |
 | SPEC-031 — el-historial-del-frontmatter-conserva-las-notas-con-comas-y-comillas | hecho | 2026-11-26 (sdd-verificador) |
+| SPEC-034 — los-hooks-resuelven-la-raiz-desde-el-fichero-editado-no-desde-el-cwd-de-la-sesion | hecho | 2026-12-14 (sdd-verificador) |
 
 ## EPIC-MANT (aprobada)
 
@@ -131,9 +132,10 @@ Actualizado: 2026-12-14
 | ADR-019 | aprobada | esquema-minimo-de-sdd-json-y-su-sitio-en-el-lector-unico | 2026-10-27 (Alberto Fojo) |
 | ADR-020 | aprobada | modelo-de-ca-manual-ficha-por-ca-marcas-de-la-matriz-y-veredicto-parcial | 2026-11-26 (Alberto Fojo) |
 | ADR-021 | aprobada | guarda-del-registro-externo-de-manuales-ca-manual-bloqueante-sin-cerrar | 2026-11-26 (Alberto Fojo) |
+| ADR-022 | aprobada | la-raiz-de-los-gates-l1-es-la-del-fichero-tocado | 2026-12-14 (Alberto Fojo) |
 
 ## Resumen
 
-- hecho: 31
+- hecho: 32
 - bloqueada: 1
 - aprobada: 1
