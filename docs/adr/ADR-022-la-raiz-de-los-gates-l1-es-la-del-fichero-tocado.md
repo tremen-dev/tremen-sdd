@@ -1,9 +1,11 @@
 ---
 id: ADR-022
 tipo: adr
-estado: borrador
+estado: aprobada
 historial:
   - {estado: borrador, fecha: 2026-12-14, por: sdd-arquitecto}
+  - {estado: aprobada, fecha: 2026-12-14, por: Alberto Fojo}
+aprobada-por: Alberto Fojo
 ---
 # ADR-022: La raíz de los gates L1 es la del fichero tocado
 

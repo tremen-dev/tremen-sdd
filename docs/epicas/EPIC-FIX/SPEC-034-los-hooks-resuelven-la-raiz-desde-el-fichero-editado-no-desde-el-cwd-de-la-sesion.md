@@ -2,10 +2,11 @@
 id: SPEC-034
 tipo: spec
 epica: EPIC-FIX
-estado: borrador
-aprobada-por:
+estado: aprobada
+aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-12-14, por: sdd-arquitecto}
+  - {estado: aprobada, fecha: 2026-12-14, por: Alberto Fojo}
 ---
 # SPEC-034 — Los hooks resuelven la raíz desde el fichero editado, no desde el cwd de la sesión
 
