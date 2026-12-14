@@ -24,7 +24,10 @@ function frontmatterSpec(estado) {
 // las specs de estos tests el CA manual que puede ir en ✅ es CA-1, con una sola
 // comprobación sin etiqueta; la sección de evidencia trae su fila (cambio de
 // fixture justificado en el ledger de SPEC-032; las aserciones no cambian).
-export function ledger(estados) {
+// SPEC-037 CA-4 (ADR-023 §2): `casillas`, si se da, son las líneas de la sección
+// «Pendiente del humano tras el merge» (cambio de fixture justificado en el ledger
+// de SPEC-037; sin `casillas` el ledger es el de siempre).
+export function ledger(estados, { casillas } = {}) {
   const filas = Object.entries(estados).map(([ca, e]) => `| ${ca} | x.mjs | x.test.mjs | ok | ${e} |`);
   return [
     '---', 'id: SPEC-001', 'tipo: ledger', 'epica: EPIC-001', '---', '# Ledger — SPEC-001', '',
@@ -36,6 +39,7 @@ export function ledger(estados) {
     '| CA | Entorno | Ejecutó | Observado | Commit | Fecha | Notas |',
     '|---|---|---|---|---|---|---|',
     '| CA-1 | | Alberto Fojo | el panel muestra el recurso | 1a2b3c4 | 2026-11-26 | |', '',
+    ...(casillas ? ['## Pendiente del humano tras el merge', ...casillas, ''] : []),
   ].join('\n');
 }
 

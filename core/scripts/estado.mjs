@@ -14,6 +14,7 @@ import { leerSddJson } from '../lib/sdd-json.mjs';
 import { mensajeSddJsonIlegible } from '../lib/sdd-json-mensaje.mjs';
 import {
   leerCAs, esSpecDelModelo, leerLedger, bloqueosHecho, manualesSinCerrar, enRegistro, rutaLedger,
+  pasosSinCasilla, erroresCasillas,
 } from '../lib/ca-manual.mjs';
 
 export const TRANSITIONS = {
@@ -73,8 +74,12 @@ function guardaHecho(ruta, body, t, idioma) {
   if (!esSpecDelModelo(cas)) return;
   const ledger = rutaLedger(ruta);
   if (!fs.existsSync(ledger)) throw new Error(t('estado.hecho-sin-ledger', { ledger }));
-  const bloqueos = bloqueosHecho(cas, leerLedger(fs.readFileSync(ledger, 'utf8'), idioma));
-  if (!bloqueos.length) return;
+  const delLedger = leerLedger(fs.readFileSync(ledger, 'utf8'), idioma);
+  const bloqueos = bloqueosHecho(cas, delLedger);
+  if (!bloqueos.length) {
+    guardaCasillas(ledger, cas, delLedger, t);
+    return;
+  }
   // SPEC-032 CA-1: un ledger sin matriz, o con dos, no dice qué CA cierran.
   const deLedger = bloqueos.filter((b) => !b.ca);
   if (deLedger.length) {
@@ -87,6 +92,24 @@ function guardaHecho(ruta, body, t, idioma) {
     'sin-evidencia': (b) => t('estado.hecho-bloqueo-sin-evidencia', { ca: b.ca, entorno: b.entorno }),
   };
   throw new Error(t('estado.hecho-bloqueado', { lista: bloqueos.map((b) => texto[b.codigo](b)).join('; ') }));
+}
+
+// SPEC-037 CA-4 (ADR-023 §2): después de las guardas de SPEC-030 y SPEC-032, cada
+// paso tras el merge abierto necesita su casilla [ ] en la sección «tras-merge»
+// del ledger, y ninguna casilla puede ser incoherente. Aplica siempre, también
+// si el ledger no trae la sección: entonces faltan todas (Decisiones del gate, 1).
+function guardaCasillas(ledger, cas, delLedger, t) {
+  const faltan = pasosSinCasilla(cas, delLedger);
+  const incoherentes = erroresCasillas(cas, delLedger);
+  if (!faltan.length && !incoherentes.length) return;
+  const titulo = delLedger.trasMerge?.titulo ?? 'sdd-seccion: tras-merge';
+  const partes = [];
+  if (faltan.length) partes.push(t('estado.hecho-casillas-faltan', { lista: faltan.join(', '), titulo, ledger }));
+  if (incoherentes.length) {
+    const lista = incoherentes.map((e) => t(`valida.${e.codigo}`, { rel: ledger, linea: e.linea, ca: e.ca, ...e.vars })).join(' ');
+    partes.push(t('estado.hecho-casillas-incoherentes', { titulo, lista }));
+  }
+  throw new Error(t('estado.hecho-casillas', { detalle: partes.join(' ') }));
 }
 
 // SPEC-032 CA-9 (ADR-021): con `registroManuales` declarado en .sdd.json, una

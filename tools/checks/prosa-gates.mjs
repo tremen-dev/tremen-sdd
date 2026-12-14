@@ -165,6 +165,83 @@ export function checkProsaVerificador(contenido) {
   return { ok: faltan.length === 0, faltan };
 }
 
+// SPEC-037 CA-7 (ADR-023 §2): las casillas de los pasos tras el merge al dar el
+// GREEN. Lista aparte: SPEC-036 CA-2.4 fija REGLAS_VERIFICADOR y
+// checkProsaVerificador tal como los dejó SPEC-033 (ver F-SPEC-037-2). El CLI
+// exige al verificador las dos listas.
+export const REGLAS_VERIFICADOR_TRAS_MERGE = [
+  { id: 'casillas-antes-del-hecho', re: /si das green a una spec del modelo con pasos abiertos, antes de ejecutar estado\.mjs … hecho escribes en «pendiente del humano tras el merge» una casilla \[ \] por cada paso abierto/,
+    que: 'que antes de dar hecho a una spec del modelo con pasos abiertos escribe una casilla [ ] por cada paso abierto (SPEC-037 CA-7.1)' },
+  { id: 'casillas-las-corriges', re: /si estado\.mjs niega hecho por las casillas, las corriges/,
+    que: 'que si estado.mjs niega hecho por las casillas, las corrige (SPEC-037 CA-7.2)' },
+  { id: 'casillas-no-rodea-la-guarda', re: /no quitas pasos ni cambias su estado para que pase/,
+    que: 'que no quita pasos ni cambia su Estado para que pase la guarda (SPEC-037 CA-7.2)' },
+  { id: 'desde-opcional', re: /el desde es opcional\. solo lo pones si conoces la fecha en que empieza la espera/,
+    que: 'que el desde es opcional y solo lo pone si conoce la fecha en que empieza la espera (SPEC-037 CA-7.3)' },
+  { id: 'desde-por-defecto', re: /si no, vale la fecha de hecho, y el orquestador puede anadirlo despues/,
+    que: 'que sin desde vale la fecha de hecho y el orquestador puede añadirlo después (SPEC-037 CA-7.3)' },
+];
+
+export function checkProsaVerificadorTrasMerge(contenido) {
+  const t = norm(contenido);
+  const faltan = REGLAS_VERIFICADOR_TRAS_MERGE.filter((r) => !r.re.test(t));
+  return { ok: faltan.length === 0, faltan };
+}
+
+// SPEC-037 CA-6 (ADR-023, entradas 75 y 94): el arquitecto se pregunta si cada CA
+// se puede observar antes del merge y no escribe pasos condicionales dentro de un CA.
+export const DOC_ARQUITECTO = 'core/roles/es/sdd-arquitecto.md';
+export const REGLAS_ARQUITECTO = [
+  { id: 'pregunta-fija', re: /para cada ca te preguntas: «¿se puede observar este ca antes del merge\?»/,
+    que: 'la pregunta fija: «¿se puede observar este CA antes del merge?» (CA-6.1)' },
+  { id: 'posmerge-desde-que-se-escribe', re: /si no se puede, es posmerge desde que se escribe\. lleva la marca \[manual\], cuando: tras-merge y bloquea-hecho: no/,
+    que: 'que si no se puede es posmerge desde que se escribe: [manual], cuando: tras-merge y bloquea-hecho: no (CA-6.2)' },
+  { id: 'posmerge-protocolo', re: /su comprobacion es el protocolo: que se observa, que hay que esperar y desde que suceso/,
+    que: 'que su comprobacion es el protocolo: qué se observa, qué hay que esperar y desde qué suceso (CA-6.2)' },
+  { id: 'posmerge-en-el-gate', re: /los ca posmerge se listan en «notas para el gate humano»: quien aprueba la spec acepta que se cierre sin ellos/,
+    que: 'que los CA posmerge se listan en «Notas para el gate humano» (CA-6.3)' },
+  { id: 'sin-pasos-condicionales', re: /un ca no contiene pasos como «si esta a mano» o «si se puede»/,
+    que: 'que un CA no contiene pasos condicionales (CA-6.4)' },
+  { id: 'paso-opcional-ca-aparte', re: /un paso opcional va como ca aparte, \[manual\] y con bloquea-hecho: no/,
+    que: 'que un paso opcional va como CA aparte, [manual] y con bloquea-hecho: no (CA-6.4)' },
+  { id: 'paso-opcional-se-ve', re: /si no se hace antes del merge, queda como paso abierto y se ve/,
+    que: 'que un paso opcional que no se hace antes del merge queda como paso abierto y se ve (CA-6.4)' },
+];
+
+export function checkProsaArquitecto(contenido) {
+  const t = norm(contenido);
+  const faltan = REGLAS_ARQUITECTO.filter((r) => !r.re.test(t));
+  return { ok: faltan.length === 0, faltan };
+}
+
+// SPEC-037 CA-8 (ADR-023 §1, entrada 77): sdd-como-vamos lista los pasos tras el
+// merge en el orden del tablero, con su fecha, sin duplicarlos y sin escribir nada.
+export const DOC_COMO_VAMOS = 'core/roles/es/sdd-como-vamos.md';
+export const REGLAS_COMO_VAMOS = [
+  { id: 'grupo-propio', re: /pasos tras el merge: un grupo propio del informe/,
+    que: 'que «Pasos tras el merge» es un grupo propio del informe (CA-8.1)' },
+  { id: 'orden-del-tablero', re: /en el orden de la lista que da tablero\.mjs --stdout, sin reordenarla/,
+    que: 'que va en el orden de la lista de tablero.mjs --stdout, sin reordenarla (CA-8.1)' },
+  { id: 'paso-con-su-fecha', re: /cada paso dice la spec, el ca, quien lo ejecuta y su fecha efectiva/,
+    que: 'que cada paso dice la spec, el CA, quién lo ejecuta y su fecha efectiva (CA-8.2)' },
+  { id: 'dias-hasta-hoy', re: /los dias que han pasado desde esa fecha, o los que faltan, contados hasta hoy/,
+    que: 'los días que han pasado desde esa fecha, o los que faltan, contados hasta hoy (CA-8.2)' },
+  { id: 'de-que-depende', re: /y de que paso abierto depende/,
+    que: 'de qué paso abierto depende (CA-8.2)' },
+  { id: 'sin-duplicar', re: /un paso tras el merge no se repite en «cerradas con residual»/,
+    que: 'que un paso tras el merge no se repite en «Cerradas con residual» (CA-8.3)' },
+  { id: 'residual-sigue', re: /ese grupo sigue con los ⚠️ y los follow-ups f- que no son pasos/,
+    que: 'que «Cerradas con residual» sigue con los ⚠️ y los follow-ups F-* que no son pasos (CA-8.3)' },
+  { id: 'read-only-stdout', re: /usa tablero\.mjs --stdout, que no escribe docs\/tablero\.md, y no tocas git/,
+    que: 'que sigue siendo read-only: usa --stdout, que no escribe docs/tablero.md, y no toca git (CA-8.4)' },
+];
+
+export function checkProsaComoVamos(contenido) {
+  const t = norm(contenido);
+  const faltan = REGLAS_COMO_VAMOS.filter((r) => !r.re.test(t));
+  return { ok: faltan.length === 0, faltan };
+}
+
 // SPEC-033 CA-8 (ADR-021, ADR-020 §3, §8): el implementador registra los CA
 // manuales bloqueantes antes de la revisión y devuelve el comando exacto.
 export const DOC_IMPLEMENTADOR = 'core/roles/es/sdd-implementador.md';
@@ -229,6 +306,15 @@ export const ROLES_PROSA = [
   { rol: 'sdd-orquestador', doc: DOC_ORQUESTADOR, check: checkProsaOrquestador },
   { rol: 'sdd-verificador', doc: DOC_VERIFICADOR, check: checkProsaVerificador },
   { rol: 'sdd-implementador', doc: DOC_IMPLEMENTADOR, check: checkProsaImplementador },
+  { rol: 'sdd-arquitecto', doc: DOC_ARQUITECTO, check: checkProsaArquitecto },
+  { rol: 'sdd-como-vamos', doc: DOC_COMO_VAMOS, check: checkProsaComoVamos },
+];
+
+// SPEC-037 CA-6, CA-7 y CA-8: los roles que dicen los pasos tras el merge.
+export const ROLES_TRAS_MERGE = [
+  { rol: 'sdd-arquitecto', doc: DOC_ARQUITECTO, check: checkProsaArquitecto },
+  { rol: 'sdd-verificador', doc: DOC_VERIFICADOR, check: checkProsaVerificadorTrasMerge },
+  { rol: 'sdd-como-vamos', doc: DOC_COMO_VAMOS, check: checkProsaComoVamos },
 ];
 
 // SPEC-024 CA-4 (ADR-015 §2.4): Autodescubrimiento y verificación de la guarda
@@ -372,6 +458,18 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
       process.exit(1);
     }
   }
+  // SPEC-037 CA-6, CA-7 y CA-8: arquitecto, verificador y sdd-como-vamos, en los
+  // pasos tras el merge.
+  let okTras = true;
+  for (const { rol, doc, check } of ROLES_TRAS_MERGE) {
+    const { ok, faltan } = check(fs.readFileSync(path.join(raiz, doc), 'utf8'));
+    if (!ok) {
+      okTras = false;
+      console.error(`[prosa-gates] FALLA: la prosa de ${rol} (${doc}) no contiene las reglas de los pasos tras el merge (SPEC-037):\n`
+        + faltan.map((r) => ` - falta ${r.que} [${r.id}]`).join('\n'));
+    }
+  }
+  if (!okTras) process.exit(1);
   // SPEC-036 CA-2: la regla de la configuración de git, en los tres roles.
   let okGit = true;
   for (const { rol, doc } of ROLES_GIT_CONFIG) {
@@ -397,6 +495,7 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
   }
   console.log('[prosa-gates] OK: sdd-documentalista prohíbe explícitamente cerrar/proponer cerrar épicas; sdd-orquestador sincroniza con el remoto antes de trabajar; '
     + 'sdd-orquestador, sdd-verificador y sdd-implementador dicen el modelo de CA manual; '
+    + 'sdd-arquitecto, sdd-verificador y sdd-como-vamos dicen los pasos tras el merge; '
     + `${ROLES_GIT_CONFIG.map((r) => r.rol).join(', ')} dicen la regla de la configuración de git (no escriben en la del repositorio real); `
     + 'guarda .sdd.json verificada; '
     + `plantillas del ledger con sus marcas de sección (${idiomas.join(', ')}). `

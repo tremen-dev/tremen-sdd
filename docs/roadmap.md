@@ -19,13 +19,11 @@ tipo: roadmap
   **Estado (2026-07-28)**: SPEC-016 `hecho` — el mecanismo existe, `v0.5.0` está
   construida y preparada, pendiente solo del push que la publica. Quedan las
   specs de automatización en CI, procedimientos por harness y trazabilidad.
-  **Estado (2026-12-14)**: `v0.5.0` está publicada (la rama `publicacion` de
-  `origin` apunta a su commit, 473c4d2). La etiqueta `v0.5.1` existe desde el
-  2026-10-16, pero es el bump de SPEC-023 y nunca se publicó. Lo que hay en el
-  CHANGELOG bajo «[Sin publicar] — 0.5.1» (SPEC-029, SPEC-031, SPEC-032,
-  SPEC-033…) **sale como 0.6.0**, por decisión del humano: SPEC-029 cambia
-  comportamiento (un `.sdd.json` mal tipado cierra los gates). Falta renombrar
-  esa sección del CHANGELOG, que es del documentalista.
+  **Estado (2026-12-15)**: `v0.6.0` está publicada: la rama `release` de
+  `origin` apunta a su commit (3e5b53b, «publica: tremen-sdd v0.6.0»), con la
+  etiqueta `v0.6.0`. Sale como 0.6.0 y no como 0.5.1 por decisión del humano:
+  SPEC-029 cambia comportamiento (un `.sdd.json` mal tipado cierra los gates).
+  La etiqueta `v0.5.1` es el bump de SPEC-023 y nunca se publicó.
 - **EPIC-005 — Fundación y documentación sin drift**: que la fundación, el
   glosario y la puerta de entrada digan lo que el repo es, y que dejar de
   decirlo vuelva a costar trabajo. Entra en "Ahora" (2026-07-28) **junto a
@@ -64,11 +62,13 @@ tipo: roadmap
   - **Tensión con EPIC-007**: si la paridad bloqueante (SPEC-026) entra antes,
     cada cambio de rol o de plantilla de esta épica se hace tres veces (es, gl y
     ca).
-  - **Estado (2026-12-14)**: SPEC-030, SPEC-032 y SPEC-033 en `hecho` (la última,
+  - **Estado (2026-12-15)**: SPEC-030, SPEC-032 y SPEC-033 en `hecho` (la última,
     PR #39). Los roles ya usan el modelo: veredicto PARCIAL, ronda acotada que
     lee el commit verificado del ledger y orquestador que reúne los manuales.
-    Queda la cuarta spec, pasos tras el merge (CE-6), que la triage del
-    2026-12-14 amplía con las entradas 75, 77, 85, 92 y 94. Al despachar
+    La cuarta pieza, pasos tras el merge (CE-6, con las entradas 75, 77, 85, 92
+    y 94 de la triage del 2026-12-14), se partió en dos con ADR-023: SPEC-037
+    (casillas del ledger, tablero y `sdd-como-vamos`) en `hecho`, y SPEC-038
+    (evidencia tardía y PR de cierre) en `aprobada`, que va después. Al despachar
     SPEC-026, el orquestador debe avisar de que su invariante respeta las
     marcas `sdd-seccion` de SPEC-033 (decisión del gate de SPEC-033).
 - **Arreglos sueltos de la triage (sin épica, a EPIC-FIX/EPIC-MANT)**: lo que

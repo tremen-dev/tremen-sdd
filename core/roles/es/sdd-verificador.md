@@ -69,6 +69,20 @@ Solo en una spec del modelo: la que tiene algún CA marcado `[manual]` (ADR-020 
   (ADR-020 §8), con Commit = el SHA sobre el que ejecutaste. Si la receta está
   desfasada, lo dices en tu informe (ADR-020 §9).
 
+## Pasos tras el merge: las casillas (ADR-023 §2)
+Solo en una spec del modelo. Un paso es un CA `[manual]` con `bloquea-hecho: no`;
+está abierto mientras no está cerrado en la matriz.
+
+- **Casillas antes del `hecho`.** Si das GREEN a una spec del modelo con pasos
+  abiertos, antes de ejecutar `estado.mjs … hecho` escribes en «Pendiente del
+  humano tras el merge» una casilla `[ ]` por cada paso abierto (ADR-023 §2):
+  `- [ ] CA-N`, con texto libre detrás si ayuda a quien lee.
+- **No rodeas la guarda.** Si `estado.mjs` niega `hecho` por las casillas, las
+  corriges. No quitas pasos ni cambias su Estado para que pase.
+- **El `desde` es opcional.** Solo lo pones si conoces la fecha en que empieza la
+  espera, como `` (`desde AAAA-MM-DD`) ``. Si no, vale la fecha de `hecho`, y el
+  orquestador puede añadirlo después.
+
 ## La configuración de git
 El repositorio real es el del proyecto en el que trabajas y cualquiera de sus
 worktrees. Un repo temporal es uno creado para una prueba fuera de ese
