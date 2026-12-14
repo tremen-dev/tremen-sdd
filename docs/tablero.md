@@ -101,7 +101,7 @@ Actualizado: 2026-12-14
 | SPEC-029 — esquema-de-sdd-json-un-campo-mal-tipado-no-apaga-los-gates | hecho | 2026-11-23 (sdd-verificador) |
 | SPEC-031 — el-historial-del-frontmatter-conserva-las-notas-con-comas-y-comillas | hecho | 2026-11-26 (sdd-verificador) |
 
-## EPIC-MANT (borrador)
+## EPIC-MANT (aprobada)
 
 | Spec | Estado | Último cambio |
 |---|---|---|

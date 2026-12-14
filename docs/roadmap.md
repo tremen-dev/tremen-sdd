@@ -90,8 +90,7 @@ tipo: roadmap
       `cd X && …` para que un `cd` fallido pare.
     - La 19 (suites sin credenciales de entornos reales) pasa a EPIC-011. Si
       vuelve a pasar antes de que entre esa épica, sube como spec suelta aquí.
-  - **EPIC-MANT** (creada el 2026-12-14, en `borrador` hasta que el humano la
-    apruebe, como EPIC-FIX):
+  - **EPIC-MANT** (creada y `aprobada` el 2026-12-14, permanente como EPIC-FIX):
     - 10: `sdd-init` genera `.gitattributes`; se ha repetido 4 veces.
     - 20: el `model` se fija en el frontmatter de cada agente. Volvió en las
       tres sesiones de diciembre (79, 89 y 97).

@@ -1,9 +1,11 @@
 ---
 id: EPIC-MANT
 tipo: epica
-estado: borrador
+estado: aprobada
 historial:
   - {estado: borrador, fecha: 2026-12-14, por: sdd-producto}
+  - {estado: aprobada, fecha: 2026-12-14, por: Alberto Fojo}
+aprobada-por: Alberto Fojo
 ---
 # EPIC-MANT — Mantenimiento del metodo
 
