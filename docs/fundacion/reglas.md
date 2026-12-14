@@ -39,9 +39,14 @@
 - **RN-05 — El tablero y `dist/` son generados: no se editan a mano.**
   `docs/tablero.md` solo lo produce `core/scripts/tablero.mjs` (`/sdd-tablero`);
   el artefacto de build `dist/<harness>/` solo lo produce `tools/build-adapter.mjs`.
-  Editar a mano cualquiera de los dos está prohibido. Verificable: el hook
-  `protege-verdad` deniega escribir `docs/tablero.md`; `dist/` está gitignored y
-  ningún fichero suyo se comitea (`tools/checks/fuente-unica.mjs`).
+  Editar a mano cualquiera de los dos está prohibido. En las ramas de fuente el
+  artefacto no se comitea: `dist/` está gitignored. **Solo** se comitea en la rama
+  de publicación `release`, que es 100% generada, tampoco se edita a mano y nunca
+  se mezcla con ramas de fuente (ADR-010 §1 y §7). Verificable: el
+  hook `protege-verdad` deniega escribir `docs/tablero.md`;
+  `tools/checks/fuente-unica.mjs` falla si hay algún fichero trackeado bajo
+  `dist/` —opera sobre `git ls-files` del checkout, así que verifica la rama de
+  fuente en la que corre y no ve `release`.
 
 - **RN-06 — La prosa de cada rol tiene una única fuente.** El cuerpo del system
   prompt de cada rol vive solo en `core/roles/<idioma>/<rol>.md`; los agents de
