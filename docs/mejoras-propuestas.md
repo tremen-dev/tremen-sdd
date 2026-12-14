@@ -807,3 +807,395 @@ una sola PR.
       lanzamientos de subagentes.
     - **41 (`estado.mjs` con id)**: volvió a fallar al pasar el id en vez de la
       ruta.
+
+## xana-pensa — 2026-12-04
+
+Proyecto: Faladore / Pensa (`D:\src\xana\xana-pensa`), tremen-sdd 0.5.0. Una
+sesión del orquestador llevó una épica entera de infraestructura de pruebas
+(EPIC-025: menos minutos de tests en local y en la CI) de la idea al `main`:
+épica, cuatro specs (SPEC-105…108) y tres ADR, verificadas con ejecuciones
+reales de GitHub Actions, en worktrees paralelos y ramas apiladas, con un RED
+y su segunda ronda. El dueño delegó el merge de las cuatro bajo un mandato
+explícito («se vai todo segundo o plan, considera como aprobado todo»).
+
+69. **El hook de calidad mira el checkout principal, no el worktree.** En
+    cada escritura de la spec o del ledger dentro de un worktree, el hook
+    avisó de «épica inexistente EPIC-025», porque la buscaba en
+    `D:\src\xana\xana-pensa` (el checkout de la sesión, en otra rama), donde
+    la épica aún no existía. `valida.mjs` dentro del worktree daba OK. Los
+    agentes aprendieron a ignorarlo, y eso hace que un aviso verdadero se
+    ignore también. Propuesta: que los hooks resuelvan la raíz con
+    `git -C <dir del fichero> rev-parse --show-toplevel` del fichero editado,
+    no con el directorio del proyecto de la sesión.
+
+70. **Un verificador escribió en la configuración compartida de git.** Un
+    script de prueba hizo `cd` a un worktree temporal que no se había creado;
+    los comandos siguientes corrieron en el worktree de la spec y uno de ellos
+    escribió `user.name=verifier` / `user.email=v@local` en `.git/config`, que
+    comparten todos los worktrees y la otra sesión. Lo deshizo él mismo, y no
+    llegó a haber commits con esa identidad, pero durante un rato cualquier
+    commit de cualquier sesión habría salido firmado así. Propuesta: una regla
+    en los roles del implementador y del verificador: nunca `git config` sin
+    `--global`/`--local` explícito y jamás en el repositorio real; para
+    commits de usar y tirar, `git -c user.name=… -c user.email=… commit`; y
+    encadenar `cd X && …` para que un `cd` fallido pare el script.
+
+71. **El ledger quedó con una línea antes del frontmatter.** Una edición del
+    verificador dejó una fila de celdas duplicadas en la línea 1, encima de
+    `---`. `valida.mjs` dejó de leer el ledger («sin frontmatter o sin id») y
+    lo detectó el documentalista después del GREEN y del push, lo que costó un
+    commit más. Propuesta: que el implementador y el verificador ejecuten
+    `valida.mjs` antes de cada commit del ledger (o un hook de pre-commit del
+    adaptador que lo haga sobre los ficheros SDD tocados).
+
+72. **CA que exigen ejecuciones reales de la CI antes del GREEN.** Varias
+    specs de CI tenían CA marcados «(PR)»: solo se comprueban con una
+    ejecución real del workflow en un PR o en una rama empujada. Eso choca con
+    «push solo tras el GREEN» y obligó a inventar en cada brief una
+    autorización: empujar antes del GREEN, abrir un PR en borrador, crear una
+    rama de usar y tirar con un test que falla, abrir y cerrar un issue real y
+    borrarlo todo después. Propuesta:
+    - que la spec declare en una sección «Acciones externas de la
+      verificación» qué hará (push, PR en borrador, ramas e issues de prueba,
+      minutos estimados) y que el humano las apruebe en el gate junto con la
+      spec;
+    - que el orquestador abra el PR en borrador cuando la spec tenga CA «(PR)»,
+      antes del verificador, y le pase el id de la ejecución;
+    - limpieza obligatoria en el ledger (ramas, PR e issues borrados).
+    Va con la 17 y la 21.
+
+73. **Cada push a un PR repite toda la CI, aunque solo cambie el ledger.** El
+    filtro `paths` de `pull_request` mira el diff de todo el PR, no el del
+    último push, así que el commit del ledger del verificador (o del tablero)
+    volvió a lanzar una suite de 15–20 min sobre código ya probado. Se acabó
+    pidiendo a los verificadores que no empujasen y empujando una sola vez
+    antes del merge. Propuesta: que los roles no empujen el ledger por su
+    cuenta y que el orquestador empuje una sola vez, al final; y documentar en
+    la guía de integración con la CI que los proyectos pueden saltarse la
+    suite cuando entre dos árboles solo cambian rutas SDD (spec, ledger,
+    tablero).
+
+74. **La estrategia de pruebas del proyecto no es configurable.** El rol del
+    implementador dice «la suite completa una vez al final» y el del
+    verificador «la suite», y el proyecto ya no quiere eso: ahora pasa los
+    tests afectados por el diff más un conjunto crítico, la suite completa
+    corre de noche, y la marca local acepta una ejecución parcial. Todo eso
+    tuvo que ir en `CLAUDE.md`, porque los roles no tienen dónde leerlo. Era
+    además lo que el dueño pedía de entrada: «que las skills de tremen-sdd
+    sean conscientes de esto y los tests nuevos tengan la marca de crítico o
+    no». Propuesta: claves en `.sdd.json`, por ejemplo
+    `pruebas: { porCA: "…", final: "dart run tool/verified_tree.dart run",
+    comprobar: "… check", completa: "…", etiquetaCritica: "critical" }`, que
+    los roles usen en lugar de «la suite completa», y un paso del
+    implementador: al crear un test, decidir si es crítico según el criterio
+    del proyecto (enlazado desde `.sdd.json`) y anotarlo en el ledger.
+
+75. **Specs con CA que solo se pueden ver después del merge.** Un CA de la
+    SPEC-107 («una PR de prueba sale en modo affected») no se podía comprobar
+    antes del merge: cualquier rama de prueba sacada de la de la spec llevaba
+    en el diff la propia spec, que toca rutas globales, así que siempre salía
+    `full`. Lo descubrió el implementador, y el orquestador lo pasó a posmerge
+    con una enmienda. Propuesta: una pregunta fija en la lista del
+    arquitecto: «¿se puede observar este CA antes del merge?». Si no se puede,
+    se marca como posmerge desde el principio, con su protocolo.
+
+76. **Umbrales numéricos de CA sacados de proyecciones.** Dos CA de la
+    SPEC-106 fijaban metas calculadas, no medidas (≤ 13 min y ≤ 30 s). La
+    ejecución real dio 15,2 min y ≈ 45 s, que ya era mejor que antes, pero los
+    dos CA quedaron en rojo. Hubo que parar y pedirle al dueño dos enmiendas,
+    y la regla de salida («si pasa de 13 min, revierte») habría empeorado el
+    resultado. Propuesta: que un CA con un umbral de rendimiento diga la base
+    medida, el ruido conocido y la fuente de la meta (medida o proyectada); si
+    es proyectada, que la regla compare contra la base (p. ej. «no peor que
+    sin el cambio») y deje el umbral fino para un CA posmerge con mediana.
+
+77. **Comprobaciones posmerge que duran semanas, y épicas que se miden en
+    30 días.** Las cuatro specs quedaron en `hecho` con CA ⚠️ que dependen de
+    las próximas noches, de las próximas 5 o 10 PR o de las próximas 5 specs.
+    Además, el criterio de éxito de la épica (minutos en 30 días) solo se mide
+    un mes después. Todo quedó apuntado a mano en los ledgers, en una sección
+    «Estado» de la épica y en la memoria de la sesión. Propuesta, ampliando la
+    18: un campo `posmerge:` en el frontmatter de la spec (CA, qué esperar y
+    desde cuándo) y otro `medir-hasta:` en la épica; que `sdd-como-vamos` los
+    liste con su fecha; y un estado de épica «hecha, midiendo», distinto de
+    `aprobada`, para que no parezca trabajo en curso.
+
+78. **Los subagentes entregan «sin veredicto» mientras esperan la CI.** El
+    verificador de la SPEC-105 se paró dos veces esperando una ejecución de
+    GitHub de 37 min y devolvió un informe incompleto («veredicto no
+    emitido»). Hubo que reanudarlo con todo su contexto. Es el caso contrario
+    de la 24: allí se entregaba con procesos vivos; aquí se entrega antes de
+    terminar. Propuesta: que el orquestador no lance al verificador hasta que
+    las ejecuciones externas que necesita hayan terminado (le pasa los ids ya
+    resueltos). Si una ejecución larga es inevitable, que el rol diga cómo
+    esperar: sondear cada minuto y no entregar sin veredicto.
+
+79. **Recurrencias de esta sesión** (sin propuesta nueva):
+    - **13 (numeración)**: no hubo colisión porque el brief del arquitecto le
+      pedía comprobar el número en todas las ramas remotas tras el scaffold.
+      Funciona, pero depende de que el orquestador lo recuerde.
+    - **14 (tablero en conflicto)**: dos de cuatro PR chocaron solo en
+      `docs/tablero.md`. Además, con un PR en conflicto GitHub no lanza la CI,
+      y el orquestador esperó un rato a unos checks que nunca iban a llegar.
+      La receta debería incluir `gh pr view --json mergeable` justo después
+      de abrir el PR.
+    - **15 (apilado)**: la 107 se implementó sobre la 106 y la 108 sobre la
+      107, sin esperar los merges. La segunda ronda de la 107 cambió el
+      fichero que la 108 también tocaba, así que hubo una integración
+      (`merge origin/main` hecho por un implementador) antes de verificar la
+      108.
+    - **17 y 59 (mandato y merge delegado)**: el dueño delegó el merge solo
+      para esta épica, y además pidió parar ante cualquier desviación. Se
+      paró dos veces (las metas de la 106 y el RED de la 107), y una
+      tercera decisión (pasar un CA a posmerge) la tomó el orquestador
+      amparado en el mandato.
+    - **61 (enmiendas)**: hubo cuatro enmiendas tras aprobar (las respuestas
+      del gate en la 105, CA-8 y CA-9 de la 106, CA-12 de la 107), todas
+      redactadas por el arquitecto reanudado con su contexto.
+    - **20, 45 y 60 (modelo y trailers)**: se repitieron en los 14
+      lanzamientos de subagentes, y el documentalista (Haiku) volvió a firmar
+      con el modelo que le dictaba el brief.
+
+## xana-pensa — 2026-12-04 (segunda sesión)
+
+Proyecto: Faladore / Pensa (`D:\src\xana\xana-pensa`), tremen-sdd 0.5.0. Una
+sesión del orquestador con mandato autónomo del dueño. En dos rondas encadenó
+nueve specs de dos épicas (EPIC-021 bandas y EPIC-022 partituras): SPEC-094…097
+y SPEC-100…104, una a una, con un PR por spec y merge delegado. Antes del gate
+de una spec, el dueño enseñó una app de la competencia (Glissandoo) y esa
+visita cambió la spec. Al final, el dueño autorizó desplegarlo todo en
+producción.
+
+80. **La aprobación por delegación no tiene herramienta.** El dueño delegó la
+    aprobación «con las recomendaciones del arquitecto». Para dejar constancia,
+    el orquestador escribió un script propio que añade al ledger una sección
+    «Aprobación por delegación del propietario» con notas por spec. Después
+    llamó a `estado.mjs aprobada --por "Nombre (delegación do propietario)"`.
+    Propuesta: `estado.mjs aprobada --delegada --mandato "<cita o fecha>"
+    [--nota fichero]`. Que escriba esa sección del ledger con un formato fijo,
+    y que `valida.mjs` compruebe que toda aprobación delegada la tiene.
+
+81. **Un resumen de lo decidido por el humano.** El dueño pidió al terminar
+    «un resumen de todo lo que decidiste por mí». Las decisiones estaban
+    repartidas por diez ledgers: secciones de aprobación, «Decisiones del
+    arquitecto», D-1…D-9 del implementador, follow-ups cerrados «por el
+    orquestador con delegación». Hubo que reconstruirlas a mano. Propuesta:
+    una marca estándar en el ledger para la decisión tomada en nombre del
+    humano, por ejemplo `[delegada: <quién>, <fecha>]`. Con ella,
+    `sdd-como-vamos --delegadas [--desde fecha]` podría listarlas por spec.
+
+82. **El estudio de la competencia no tiene sitio.** El recorrido por
+    Glissandoo dio dos cosas. Por un lado, cambios en una spec aún en
+    borrador: se añadió «cada dos semanas» y se dejaron fuera el mensual y
+    «borrar todos». Por otro, una lista de unas diez ideas de producto que el
+    dueño debe decidir. Las decisiones acabaron en la spec y en la ADR, pero
+    el estudio y las ideas quedaron solo en la memoria de la sesión, fuera del
+    repo. Propuesta: un artefacto `estudio` (en `docs/estudios/`, de
+    sdd-producto) con fuente, fecha, observaciones y una tabla de ideas con
+    destino (spec, épica, aparcada o descartada). Las specs que lo usen lo
+    citarían. Que `sdd-como-vamos` muestre las ideas sin destino como
+    «esperan al humano».
+
+83. **No hay inventario de cuentas y datos de prueba.** Cuatro specs seguidas
+    (101 a 104) escribieron sus CA manuales sobre «Banda De Probas» y las
+    cuentas P y M. En staging, ni P ni M eran miembros de esa banda, y la
+    dueña de la banda no permitía restablecer su contraseña. Cada
+    implementador y cada verificador descubrió lo mismo, lo anotó como
+    desviación y lo resolvió con otra banda. Propuesta: un documento del
+    proyecto (`docs/operacion/datos-de-prueba.md` o similar) con las cuentas,
+    sus roles, en qué datos están y qué se puede tocar o no. El arquitecto lo
+    citaría en los CA manuales, y el verificador lo actualizaría al cambiar
+    algo, por ejemplo una cuenta que entra en una banda o un permiso nuevo.
+    Amplía la 22 (la receta del dispositivo no tiene dueño).
+
+84. **La deuda de despliegue entre entornos no se ve.** Cinco specs
+    terminaron con un follow-up «desplegar X en producción antes de
+    publicar», de funciones, reglas o índices. Cuando el dueño autorizó el
+    despliegue, el orquestador tuvo que reconstruir qué faltaba comparando a
+    mano producción con staging: la lista de funciones (18 que faltaban), las
+    reglas (diff del ruleset en vivo) y las políticas TTL (4 que faltaban y
+    que ningún ledger nombraba). Propuesta:
+    - un campo `despliegue:` en el frontmatter de la spec, con entorno, qué y
+      cuándo, por ejemplo `{staging: 2026-12-04, produccion: pendiente}`;
+    - que `sdd-como-vamos` liste lo pendiente por entorno;
+    - una receta de «diff de entornos» en el rol del orquestador que cubra lo
+      que no despliega el CLI, como TTL y configuración de consola.
+
+85. **Un CA manual pospuesto y cumplido después de `hecho`.** El dispositivo
+    no respondió y la regla del dueño mandaba posponer, así que SPEC-101
+    llegó a `hecho` con su CA de móvil pospuesto. Horas después el móvil
+    volvió, se hizo la prueba y pasó. La evidencia tuvo que viajar en el PR
+    de otra spec (cherry-pick en la rama de SPEC-103), porque la rama de la
+    101 ya estaba fusionada. Propuesta: un flujo de «evidencia tardía» que
+    añada al ledger de una spec `hecho` una sección fechada y cambie el CA de
+    ⚠️ a ✅ sin reabrir la spec. Podría ir con su propio commit de solo
+    documentos, en una rama `docs/` o en el siguiente PR. Que el tablero lo
+    marque. Relacionada con la 18 y la 57.
+
+86. **Los efectos externos de un subagente no tienen registro fijo.** El
+    harness marcó «posible violación de política» en un implementador. Era el
+    despliegue de una función en staging con `--force`, autorizado, pero el
+    orquestador tuvo que auditar el worktree y los logs para saberlo. En la
+    misma sesión, los subagentes dejaron cambios fuera del repo: dieron un
+    permiso de funcionalidad a una cuenta de staging, restablecieron
+    contraseñas, cambiaron los ajustes de red del móvil y dejaron datos de
+    prueba. Propuesta: una tabla obligatoria «Efectos externos» en el ledger
+    (qué, dónde, cuándo, cómo deshacerlo, si queda o se revierte), escrita
+    por quien actúa. Con ella, el orquestador audita en un vistazo y el
+    siguiente subagente sabe el estado del entorno. Amplía la 19.
+
+87. **Fallos intermitentes ajenos a la spec en la suite completa.** La
+    primera ejecución completa de SPEC-104 falló en un test del visualizador
+    que la spec no toca: espera tiempo real y falla con la máquina cargada.
+    El implementador lo pasó tres veces aislado y repitió la suite (verde).
+    El verificador lo aceptó y abrió un follow-up. Funcionó, pero sin regla:
+    otro implementador podría haber «arreglado» el test o parado la spec.
+    Propuesta: una regla en el rol del implementador. Si falla un test que la
+    spec no toca, se repite una vez aislado y otra con la suite. Si pasa, se
+    anota como intermitente, con su follow-up en EPIC-MEJORA, y no bloquea.
+    Si falla otra vez, se para y se avisa al orquestador.
+
+88. **El título de una spec queda viejo tras una enmienda.** El título y la
+    rama de SPEC-102 dicen «cada semana», pero tras la enmienda la spec admite
+    «cada semana o cada dos». No se renombró, por no mover ficheros ni rama.
+    Es la 8 (renombrar) en otra forma: aquí no hacía falta mover nada, bastaba
+    poder cambiar el `titulo:` del frontmatter sin que la herramienta exija
+    que el slug del fichero coincida.
+
+89. **Recurrencias de esta sesión** (sin propuesta nueva):
+    - **38 y 16 (suite parada por memoria, recursos compartidos):** otra
+      sesión corría su suite y el sistema mató la de un implementador. Se
+      resolvió con un bucle de espera sobre `tasklist`, que cada brief tuvo
+      que repetir.
+    - **41 (`estado.mjs` no acepta el ID):** volvió a fallar con
+      `estado.mjs SPEC-102 aprobada`. Hubo que pasar la ruta.
+    - **67 y 63 (preguntas abiertas del implementador):** tres decisiones
+      que la spec no fijaba las tomó el orquestador con la delegación del
+      dueño y se cerraron en el ledger como follow-ups: el ensayo editado se
+      guarda entero, el tiempo máximo del borrado y dar un permiso a una
+      cuenta de staging. Faltó la marca de la 81 para encontrarlas luego.
+    - **17 (mandato):** el dueño amplió el mandato a mitad de sesión, primero
+      con las reglas en producción y luego con «todo, funciones también».
+      Las ampliaciones solo quedaron en el chat y en la memoria. Un sitio
+      versionado para el mandato vigente ayudaría a la siguiente sesión.
+    - **20, 45 y 60 (modelo y trailers):** todos los briefs repitieron el
+      modelo del subagente y el pie de atribución.
+    - **24 (entregar sin procesos vivos):** un implementador dejó una
+      carpeta temporal que el sistema de permisos le impidió borrar. Quedó
+      para el humano, porque el orquestador no debe hacer lo que se le negó
+      a un subagente.
+
+90. **Dónde van los worktrees no lo dice nadie.** Ni el estándar ni el
+    proyecto fijaban la carpeta. Los orquestadores crearon los worktrees de
+    cada spec como carpetas hermanas del repo (`xana-pensa-specNNN`) por
+    costume, mientras que las herramientas de Claude Code los ponen en
+    `.claude/worktrees/`. Al cerrar la sesión había 22 worktrees repartidos y
+    nueve no se pudieron borrar con `git worktree remove` por rutas
+    demasiado largas en Windows. El dueño lo resolvió en su proyecto con una
+    regla en `CLAUDE.md` (xana-pensa PR #198). Propuesta: un campo en
+    `.sdd.json`, por ejemplo `"worktrees": ".claude/worktrees"`, que el rol
+    del orquestador lea al crear el worktree de una spec. Las reglas irían
+    con él:
+    - nombre corto (`specNNN`, no el slug), por los límites de ruta;
+    - el worktree se crea desde `origin/main` recién traído;
+    - los ficheros ignorados que hay que copiar (los `.env`), declarados en
+      el propio `.sdd.json`;
+    - borrar el worktree cuando su PR se fusiona, con una receta para rutas
+      largas.
+
+    `sdd-init` debería añadir la carpeta al `.gitignore` y avisar si el
+    analizador del proyecto la recorre.
+
+## xana-pensa — 2026-12-07
+
+Proyecto: faladore (`D:\src\xana\xana-pensa`), tremen-sdd 0.5.0. Sesión del
+orquestador que amplió EPIC-021 con tres specs encadenadas (SPEC-119, 120 y
+121) con mandato delegado del dueño: especificar, aprobar en su nombre,
+implementar, verificar, hacer los CA manuales en el teléfono de pruebas,
+fusionar los tres PR apilados por orden y desplegar en producción.
+
+91. **Firmar `hecho` cuando el último CA lo cierra el orquestador.** El
+    verificador dio GREEN a la parte automática y dejó las specs en
+    `en-revision` a la espera del CA manual. El orquestador hizo ese CA por
+    delegación (la 56) y lo anotó en el ledger, pero `estado.mjs` solo acepta
+    `hecho --por sdd-verificador`. El primer intento, con `--por orquestador`,
+    fue rechazado, y hubo que corregir el ledger y los mensajes de commit ya
+    escritos. Después hubo que lanzar otro verificador solo para leer tres
+    filas y firmar. La regla es buena; lo caro es el camino. Propuesta: un
+    modo de cierre del verificador, corto y de modelo barato, que reciba solo
+    las filas manuales nuevas, compruebe que tienen evidencia y firme. El rol
+    del orquestador debería decir que él nunca escribe `hecho`. Es la 57 con
+    el caso contrario: allí se reanudaba al verificador, aquí no existía.
+
+92. **El cierre llega cuando el PR ya está fusionado.** Los CA manuales
+    incluían el despliegue en producción, que va después del merge (la 55 y
+    la 75). Por eso el `hecho`, las notas del verificador y el tablero
+    quedaron fuera de los tres PR y necesitaron un cuarto PR solo de
+    documentos. El mandato del dueño («fusiona por orden») hablaba de los PR
+    de las specs, así que ese cuarto PR quedó abierto esperándole. Propuesta:
+    que el estándar diga cómo entra el cierre posterior al merge (un PR de
+    cierre por épica, con nombre fijo) y que la plantilla de mandato de la 17
+    lo nombre, para que el humano lo autorice o no de una vez.
+
+93. **La descripción del PR copia el estado de los CA y queda vieja.** Cada
+    PR llevaba la lista de CA con su marca y frases como «CA-21 pendiente,
+    necesita al dueño» o «producción es un paso del dueño». Horas después
+    los CA estaban hechos y el texto del PR seguía diciendo lo contrario; se
+    fusionaron así. Propuesta: que la descripción del PR diga qué cambia y
+    enlace al ledger para el estado de los CA, sin copiarlo. Si se copia,
+    que quien cierra el CA manual actualice también el PR.
+
+94. **Pasos opcionales dentro de un CA manual.** El CA-19 de SPEC-121 tenía
+    cuatro pasos y el cuarto decía «si está a mano» (probar con una app
+    anterior). No había una a mano, el paso no se hizo y el CA se cerró en ✅
+    con una nota. Nadie puede saber luego, mirando la marca, si se hizo.
+    Propuesta: que el arquitecto no escriba pasos condicionales dentro de un
+    CA. Un paso opcional va como CA aparte marcado `[opcional]`, que no
+    bloquea `hecho` y aparece como residual si no se hace (la 4 y la 54).
+
+95. **Un teléfono compartido entre dos sesiones.** Otra sesión usaba el
+    mismo teléfono de pruebas. Se resolvió con un fichero de bloqueo en el
+    directorio común de git (`.git/sdd-pixel6.lock`), que cada sesión toma
+    antes de usarlo y borra al acabar, y con un mensaje entre sesiones para
+    acordarlo. Funcionó, pero se inventó en el momento y solo lo conocen
+    esas dos sesiones. Es la 16 con una solución concreta: el estándar
+    podría ofrecer un bloqueo con nombre (`recurso.mjs tomar <nombre>` y
+    `soltar`) en el directorio común de git, con quién lo tiene y desde
+    cuándo, y con caducidad para el que se queda colgado. Serviría igual
+    para «una sola suite a la vez» (la 38).
+
+96. **Un paso que la plataforma niega al agente y sí permite al humano.**
+    Para probar hacía falta registrar un token de depuración en la consola
+    del entorno de pruebas. El dueño había autorizado desplegar «todo lo que
+    haga falta», pero el clasificador de permisos del harness negó ese paso
+    concreto. Lo correcto fue parar, soltar el teléfono y pedírselo al
+    dueño, que lo hizo en un minuto. No hay sitio donde dejar dicho «esto lo
+    tiene que hacer una persona, aunque esté autorizado», y la siguiente
+    sesión volverá a intentarlo. Propuesta: una lista en el proyecto de
+    pasos que son siempre del humano, con su receta, que el arquitecto lea
+    al escribir los CA manuales y el orquestador al planificarlos. Es la 21
+    vista desde el orquestador.
+
+97. **Recurrencias de esta sesión** (sin propuesta nueva):
+    - **29 (desviaciones del guion):** con un solo teléfono, «el mestre ve
+      la gestión sin reiniciar» se comprobó entrando con su cuenta y no en
+      vivo; el borrado «desde la consola» se hizo por la API de
+      administración. Quedaron como salvedades en el ledger.
+    - **83 (cuentas y datos de prueba):** se crearon cuatro cuentas y tres
+      bandas desechables en el entorno de pruebas y se borraron a mano al
+      acabar. Sin inventario, la limpieza dependió de la memoria de la
+      sesión.
+    - **14 y 15 (PR apilados):** tras fusionar la base hubo que cambiar la
+      base del siguiente PR a mano, y la CI no arranca con ese cambio (hubo
+      que cerrar y reabrir). El tercero chocó con `main` en un test que
+      había entrado por otra sesión.
+    - **38 (parada por memoria):** el sistema mató la espera de la CI en
+      segundo plano; se retomó cuando el dueño lo dijo.
+    - **4 (salvedad aceptada):** SPEC-121 se cerró en `hecho` con un CA en
+      ⚠️ y un hallazgo abierto; solo se ve leyendo el ledger.
+    - **20 (modelo de cada subagente):** el dueño volvió a fijarlo en el
+      chat («opus, sonnet o haiku, nunca el modelo del orquestador») y cada
+      brief lo repitió.
+    - **5 (traspaso):** la sesión se compactó varias veces; lo que
+      sobrevivió fue el ledger y el resumen automático, no un traspaso del
+      orquestador.

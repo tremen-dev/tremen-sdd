@@ -19,6 +19,13 @@ tipo: roadmap
   **Estado (2026-07-28)**: SPEC-016 `hecho` — el mecanismo existe, `v0.5.0` está
   construida y preparada, pendiente solo del push que la publica. Quedan las
   specs de automatización en CI, procedimientos por harness y trazabilidad.
+  **Estado (2026-12-14)**: `v0.5.0` está publicada (la rama `publicacion` de
+  `origin` apunta a su commit, 473c4d2). La etiqueta `v0.5.1` existe desde el
+  2026-10-16, pero es el bump de SPEC-023 y nunca se publicó. Lo que hay en el
+  CHANGELOG bajo «[Sin publicar] — 0.5.1» (SPEC-029, SPEC-031, SPEC-032,
+  SPEC-033…) **sale como 0.6.0**, por decisión del humano: SPEC-029 cambia
+  comportamiento (un `.sdd.json` mal tipado cierra los gates). Falta renombrar
+  esa sección del CHANGELOG, que es del documentalista.
 - **EPIC-005 — Fundación y documentación sin drift**: que la fundación, el
   glosario y la puerta de entrada digan lo que el repo es, y que dejar de
   decirlo vuelva a costar trabajo. Entra en "Ahora" (2026-07-28) **junto a
@@ -47,9 +54,9 @@ tipo: roadmap
   diga quién lo ejecuta, qué necesita del humano, cómo se comprueba su
   resultado y si bloquea el cierre, y que su evidencia se pueda registrar sin
   repetir la verificación completa.
-  - **Origen**: la triage de `docs/mejoras-propuestas.md` (68 entradas de
-    artica, xana-pensa y god-pain con 0.5.0; 1-60 triadas el 2026-11-23, 61-68
-    el 2026-11-26).
+  - **Origen**: la triage de `docs/mejoras-propuestas.md` (entradas de artica,
+    xana-pensa y god-pain con 0.5.0; 1-60 triadas el 2026-11-23, 61-68 el
+    2026-11-26 y 69-97 el 2026-12-14).
   - **Por qué entra en «Ahora» aunque ya hay tres épicas abiertas**: es la fuente
     de coste más repetida en los proyectos reales. Son 16 entradas, y cada una
     cuesta rondas completas del verificador o un fallo en producción que no se
@@ -57,24 +64,45 @@ tipo: roadmap
   - **Tensión con EPIC-007**: si la paridad bloqueante (SPEC-026) entra antes,
     cada cambio de rol o de plantilla de esta épica se hace tres veces (es, gl y
     ca).
+  - **Estado (2026-12-14)**: SPEC-030, SPEC-032 y SPEC-033 en `hecho` (la última,
+    PR #39). Los roles ya usan el modelo: veredicto PARCIAL, ronda acotada que
+    lee el commit verificado del ledger y orquestador que reúne los manuales.
+    Queda la cuarta spec, pasos tras el merge (CE-6), que la triage del
+    2026-12-14 amplía con las entradas 75, 77, 85, 92 y 94. Al despachar
+    SPEC-026, el orquestador debe avisar de que su invariante respeta las
+    marcas `sdd-seccion` de SPEC-033 (decisión del gate de SPEC-033).
 - **Arreglos sueltos de la triage (sin épica, a EPIC-FIX/EPIC-MANT)**: lo que
   tiene alcance claro y no necesita épica va directo a sdd-arquitecto.
   - **EPIC-FIX**:
-    - 11: `estado.mjs` corrompe las notas del historial que llevan comas; el bug
-      sigue vivo en `core/lib/frontmatter.mjs`.
-    - 19: las suites se corren sin credenciales de entornos reales. Ya provocó
-      un incidente en staging.
-  - **EPIC-MANT**:
+    - 11: resuelta por SPEC-031 (`hecho`): el historial conserva las notas con
+      comas y comillas.
+    - 69 (triage del 2026-12-14): los hooks resuelven la raíz con el directorio
+      de la sesión, no con el del fichero editado. En un worktree, `calidad.mjs`
+      valida contra otro árbol (`path.join(cwd, 'docs')`) y `require-spec.mjs`
+      lee la rama del checkout de la sesión. Comprobado en el fuente: además
+      del falso aviso, require-spec puede juzgar la rama equivocada.
+    - 71: el hook de calidad excluye los `.ledger.md`
+      (`adapters/claude-code/hooks/calidad.mjs`), así que un ledger roto no se
+      detecta hasta el cierre del documentalista.
+    - 70: un verificador escribió `user.name` en el `.git/config` compartido.
+      Regla en los roles del implementador y del verificador: nada de
+      `git config` en el repo real, `git -c` para commits desechables y
+      `cd X && …` para que un `cd` fallido pare.
+    - La 19 (suites sin credenciales de entornos reales) pasa a EPIC-011. Si
+      vuelve a pasar antes de que entre esa épica, sube como spec suelta aquí.
+  - **EPIC-MANT** (creada y `aprobada` el 2026-12-14, permanente como EPIC-FIX):
     - 10: `sdd-init` genera `.gitattributes`; se ha repetido 4 veces.
-    - 20: el `model` se fija en el frontmatter de cada agente; 3 veces (la
-      última, en 9 lanzamientos de una sesión, entrada 68).
+    - 20: el `model` se fija en el frontmatter de cada agente. Volvió en las
+      tres sesiones de diciembre (79, 89 y 97).
     - 41 y 52: `estado.mjs` acepta `SPEC-NNN` y tiene `--help`. La 41 volvió a
-      fallar el 2026-11-24 (entrada 68).
-    - **EPIC-MANT no existe todavía en el repo.** Hay que crearla o llevar
-      estas entradas a otra épica: lo decide el humano.
-  - **Publicar 0.5.1**: las entradas 47 y 49 (los roles se disparan en
+      fallar el 2026-11-24 y el 2026-12-04, y sigue igual en el fuente.
+    - 87: regla del implementador ante un test intermitente ajeno a la spec.
+  - **Publicar 0.6.0**: las entradas 47 y 49 (los roles se disparan en
     proyectos sin `.sdd.json`) ya están resueltas en el fuente por SPEC-024,
-    pero el runtime 0.5.0 instalado sigue con el fallback a `es`.
+    pero el runtime 0.5.0 instalado sigue con el fallback a `es`. Tampoco llegan
+    a los proyectos SPEC-029, SPEC-031, SPEC-032 ni SPEC-033 hasta publicar.
+    Los proyectos usuarios siguen reportando contra 0.5.0 cosas ya resueltas
+    en el fuente (la 91, por ejemplo).
   - La entrada más repetida (13, numeración entre ramas, 6 veces) la cubrió
     SPEC-028 (EPIC-FIX, ADR-018), en `hecho` y fusionada en `main` (PR #30),
     junto a SPEC-027 y SPEC-029 de la misma ola (PR #29 y #31).
@@ -146,6 +174,37 @@ tipo: roadmap
     incidente es menor.
   - **Va detrás de EPIC-008**, que fija quién ejecuta los CA manuales y quién
     registra su evidencia.
+  - Desde la triage del 2026-12-14 cubre también la aprobación por delegación
+    con herramienta (80), la marca de las decisiones delegadas (81), las
+    acciones externas de la verificación aprobadas en el gate (72), la tabla de
+    efectos externos de un subagente (86) y la descripción del PR que se queda
+    vieja (93). Con el mandato delegado como forma habitual de trabajar en
+    xana-pensa, gana peso frente a EPIC-009.
+- **EPIC-009, ampliada en la triage del 2026-12-14**: un único push al final
+  (73), no lanzar al verificador mientras espera la CI (78), dónde van los
+  worktrees (90), un cerrojo con nombre para un recurso compartido (95) y
+  cambiar el título de una spec sin moverla (88).
+- **EPIC-011 — Entornos reales y efectos fuera del repo** (`borrador`
+  2026-12-14): que lo que el método hace fuera del repo esté declarado, tenga
+  dueño y se pueda auditar.
+  - Qué cubre: suites sin credenciales de entornos reales (19, que ya causó un
+    incidente en staging), inventario de cuentas y datos de prueba (83),
+    despliegue pendiente por entorno (84) y pasos que siempre hace una persona
+    (96).
+  - **Va detrás de EPIC-008 y EPIC-010**: se apoya en la receta y el registro
+    de manuales (EPIC-008) y en los efectos externos de un subagente
+    (EPIC-010), y no debe duplicarlos.
+  - Las cuatro entradas vienen de xana-pensa. Antes de aprobarla hay que
+    contrastarla con un proyecto sin staging propio (artica).
+- **EPIC-012 — Estrategia de pruebas del proyecto** (`borrador` 2026-12-14):
+  que el proyecto declare cómo se prueba (por CA, al final, la suite completa,
+  los tests críticos) y que el implementador y el verificador lo usen en lugar
+  de «la suite completa» (74).
+  - Toca el esquema de `.sdd.json` (ADR-019) y dos roles. **Va detrás de
+    EPIC-008**, que está cambiando esos roles, **y de EPIC-009**, cuyo cerrojo
+    de ejecuciones pesadas necesita saber qué es «pesado».
+  - Un solo proyecto (xana-pensa), pero con coste en cada spec. El proyecto lo
+    cubre mientras tanto con su `CLAUDE.md`.
 
 ## Más adelante (idea, sin compromiso)
 - **Aislamiento de la fuente para quien instala**: que quien recibe acceso para
@@ -183,6 +242,16 @@ tipo: roadmap
   - **66**: sitio para el dictamen de un rol de dominio (p. ej.
     `docs/dictamenes/`). Un solo caso, y los roles de dominio son de cada
     proyecto. Sube si lo pide un segundo proyecto.
+  - Aparcadas en la triage del 2026-12-14:
+    - **82**: un artefacto `estudio` (competencia, fuente, ideas con destino),
+      de sdd-producto. Un solo caso. Sube si lo pide un segundo proyecto o si
+      vuelve a perderse un estudio fuera del repo.
+    - **76**: que un CA con umbral de rendimiento diga la base medida y si la
+      meta es medida o proyectada. Un solo caso. Sube si se repite, como regla
+      del arquitecto en EPIC-MANT.
+    - **77, la parte del estado de épica «hecha, midiendo»**: toca la máquina
+      de estados de las épicas. Las comprobaciones posmerge de la 77 sí entran
+      en EPIC-008. Sube si otra épica se mide después de cerrar sus specs.
 - **Distribución pública / a terceros**: registro público, comercialización y
   soporte externo. La visión deja la puerta abierta explícitamente ("puerta
   abierta, no compromiso adquirido") y EPIC-004 la deja **fuera de alcance** a

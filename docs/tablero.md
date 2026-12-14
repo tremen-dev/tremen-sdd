@@ -78,6 +78,16 @@ Actualizado: 2026-12-14
 | Spec | Estado | Último cambio |
 |---|---|---|
 
+## EPIC-011 — entornos-reales-y-efectos-fuera-del-repo (borrador)
+
+| Spec | Estado | Último cambio |
+|---|---|---|
+
+## EPIC-012 — estrategia-de-pruebas-del-proyecto (borrador)
+
+| Spec | Estado | Último cambio |
+|---|---|---|
+
 ## EPIC-FIX (aprobada)
 
 | Spec | Estado | Último cambio |
@@ -90,6 +100,11 @@ Actualizado: 2026-12-14
 | SPEC-028 — trabajar-sobre-la-base-remota | hecho | 2026-11-23 (sdd-verificador) |
 | SPEC-029 — esquema-de-sdd-json-un-campo-mal-tipado-no-apaga-los-gates | hecho | 2026-11-23 (sdd-verificador) |
 | SPEC-031 — el-historial-del-frontmatter-conserva-las-notas-con-comas-y-comillas | hecho | 2026-11-26 (sdd-verificador) |
+
+## EPIC-MANT (aprobada)
+
+| Spec | Estado | Último cambio |
+|---|---|---|
 
 ## ADRs
 

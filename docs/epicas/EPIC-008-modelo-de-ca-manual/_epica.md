@@ -89,6 +89,19 @@ encarga, no lo decide.
   - 37: registro externo de manuales, como clave opcional.
   - 2: dependencias entre CA, al menos `[manual]` y `depende-de`, para saber
     qué CA automáticos no esperan a un manual.
+  - Añadidas en la triage del 2026-12-14, todas a la spec de pasos tras el
+    merge (CE-6):
+    - 75: un CA que no se puede observar antes del merge se marca posmerge
+      desde que se escribe, con una pregunta fija del arquitecto.
+    - 77: comprobaciones posmerge que duran semanas (amplía la 18), con su
+      fecha visible en `sdd-como-vamos`.
+    - 85: evidencia tardía en una spec ya en `hecho`, sin reabrirla.
+    - 92: cómo entra el cierre cuando el PR ya está fusionado.
+    - 94: un paso opcional va como CA aparte con `bloquea-hecho: no` (SPEC-030),
+      nunca como paso condicional dentro de un CA.
+  - La 91 (firmar `hecho` cuando el último CA manual lo cierra el orquestador)
+    la cubre SPEC-033: el orquestador registra la evidencia y el verificador
+    firma en una ronda acotada. Se comprueba en uso cuando se publique.
   - Plantillas de spec y ledger, roles del orquestador, el verificador y el
     implementador, `sdd-como-vamos`, el tablero y `valida.mjs`.
   - Todo en `es`. La paridad gl/ca la exige EPIC-007, si ya está activa.
@@ -100,6 +113,8 @@ encarga, no lo decide.
     CA. Va a EPIC-009; esta épica solo declara la dependencia.
   - **La entrada 26** (referencias de diseño en el frontmatter): aparcada; un
     solo caso.
+  - **Un estado de épica «hecha, midiendo»** (parte de la 77): toca la máquina
+    de estados de las épicas y hay un solo caso. Aparcado en el roadmap.
 
 ## Specs
 <!-- El estado por spec vive en el frontmatter de cada spec; el tablero agregado se regenera con /sdd-tablero (docs/tablero.md). No mantengas listas de specs a mano aquí. -->
@@ -108,7 +123,9 @@ Desglose orientativo (lo decide sdd-arquitecto):
    veredicto parcial y su relación con RN-09 y RN-12.
 2. Plantillas y `valida.mjs` (CE-3, CE-4, CE-5).
 3. Roles: orquestador y verificador (CE-1, CE-2, CE-3).
-4. Pasos tras el merge: `sdd-como-vamos` y el tablero (CE-6).
+4. Pasos tras el merge: `sdd-como-vamos` y el tablero (CE-6). Desde la triage
+   del 2026-12-14 incluye también las entradas 75, 77, 85, 92 y 94. Si queda
+   grande, el arquitecto puede partirla.
 
 ## Riesgos
 - **Cambia la semántica del gate.** Un veredicto parcial o «evidencia sin
