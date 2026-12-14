@@ -19,13 +19,33 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   - La matriz y la tabla de evidencia se localizan por el título de su sección: una
     tabla con cabecera `CA` en otro sitio ya no se toma por la matriz. Un CA con dos
     filas en la matriz es error de `valida.mjs` y niega `hecho`.
-  - Nuevo script de solo lectura `core/scripts/ronda-acotada.mjs <spec> --desde <V>`:
-    dice si cabe una ronda acotada desde el commit verificado `V` y qué CA juzgar.
+  - Nuevo script de solo lectura `core/scripts/ronda-acotada.mjs <spec> [--desde <SHA>]`:
+    dice si cabe una ronda acotada desde el commit verificado y qué CA juzgar. El
+    commit verificado lo lee del veredicto PARCIAL vigente del ledger (SPEC-033);
+    `--desde`, si se da, tiene que coincidir con él.
   - `.sdd.json` admite dos claves opcionales, `recetaManuales` y `registroManuales`
     (strings no vacíos; entran en el esquema de ADR-019, así que otro tipo cierra los
     gates). Con `registroManuales` declarado, `estado.mjs … en-revision` se niega si
     un CA manual bloqueante sin cerrar no aparece en el registro, o si el fichero
     declarado no existe (ADR-021).
+- **Los roles usan el modelo de CA manual** (SPEC-033, EPIC-008, ADR-020 §3, §6 y §8).
+  Como SPEC-032, solo afecta a las specs con algún CA `[manual]`.
+  - El verificador tiene un tercer veredicto, **PARCIAL**: todo cumple salvo un CA
+    manual bloqueante en ⏳. No cambia el estado de la spec y su cabecera lleva el
+    commit verificado: `` **PARCIAL — AAAA-MM-DD — sdd-verificador** (`commit <SHA>`) ``.
+    `valida.mjs` da error en una cabecera de PARCIAL mal formada. La ronda acotada
+    empieza siempre por `ronda-acotada.mjs`.
+  - El orquestador reúne los CA manuales y confirma con el humano precondiciones y
+    consentimiento antes de lanzar al verificador, y escribe la evidencia de lo que
+    ejecutó el humano. Un PARCIAL no cuenta como iteración en rojo.
+  - El implementador registra los CA manuales bloqueantes en `registroManuales` antes
+    de `en-revision`, y ante una acción destructiva devuelve el comando exacto.
+  - Las secciones del ledger se reconocen por una marca `<!-- sdd-seccion: … -->` y no
+    por su posición, así que una plantilla traducida puede ordenarlas como quiera.
+  - `ronda-acotada.mjs` valida el formato de las filas de evidencia nuevas, y entra en
+    la barrera de los CLI sin `.sdd.json` como sexto CLI del núcleo.
+  - Checks de prosa nuevos en `npm run check` comprueban que los tres roles dicen todo
+    esto.
 
 ### Cambiado
 
