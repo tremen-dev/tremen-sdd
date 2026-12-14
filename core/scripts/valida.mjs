@@ -62,7 +62,8 @@ export function validateTouched(ruta, docsDir) {
 // ledger) se valida contra el modelo. El reconocimiento es del lector único.
 function erroresModeloCaManual(ruta, docsDir, t) {
   const relDe = (p) => (docsDir ? path.relative(docsDir, p) : path.basename(p));
-  const cas = leerCAs(parseFrontmatter(fs.readFileSync(ruta, 'utf8')).body);
+  const { data, body } = parseFrontmatter(fs.readFileSync(ruta, 'utf8'));
+  const cas = leerCAs(body);
   if (!esSpecDelModelo(cas)) return [];
   const rel = relDe(ruta);
   const errores = erroresFicha(cas).map((e) => t(`valida.ficha.${e.codigo}`, { rel, ca: e.ca, clave: e.clave, ...e.vars }));
@@ -80,7 +81,8 @@ function erroresModeloCaManual(ruta, docsDir, t) {
     }
     for (const f of faltaEvidencia(cas, enLedger)) errores.push(t('valida.evidencia.falta', { rel: relLedger, ca: f.ca, entorno: f.entorno }));
     // SPEC-033 CA-2: la cabecera de cada PARCIAL lleva el commit verificado.
-    for (const e of erroresVeredicto(enLedger)) errores.push(t(`valida.${e.codigo}`, { rel: relLedger, linea: e.linea, ...e.vars }));
+    // SPEC-038 CA-2: también la de una ronda tardía, que solo vale en `hecho`.
+    for (const e of erroresVeredicto(enLedger, data.estado)) errores.push(t(`valida.${e.codigo}`, { rel: relLedger, linea: e.linea, ...e.vars }));
     // SPEC-037 CA-3 (ADR-023 §2): la coherencia de las casillas. Que cada paso
     // abierto tenga la suya no es de aquí: es la guarda de la transición a hecho.
     for (const e of erroresCasillas(cas, enLedger)) errores.push(t(`valida.${e.codigo}`, { rel: relLedger, linea: e.linea, ca: e.ca, ...e.vars }));

@@ -515,9 +515,10 @@ export function pasosSinCasilla(cas, ledger) {
 // --- Cabecera del veredicto (ADR-020 §6, SPEC-033 CA-2) ---
 //
 // Una línea `**TIPO — AAAA-MM-DD — firma**` y, detrás, entre paréntesis, tokens
-// entre backticks: `commit <SHA>` y, en una ronda acotada, `acotada`. TIPO,
-// `commit` y `acotada` son identificadores (no se traducen). Los veredictos se
-// añaden arriba: el primero de la sección es el vigente.
+// entre backticks: `commit <SHA>` y, en una ronda acotada, `acotada`; en una
+// ronda tardía (ADR-023 §3, SPEC-038 CA-2), `tardia`. TIPO, `commit`, `acotada`
+// y `tardia` son identificadores (no se traducen). Los veredictos se añaden
+// arriba: el primero de la sección es el vigente.
 export const TIPOS_VEREDICTO = Object.freeze(['GREEN', 'RED', 'PARCIAL']);
 const INICIO_VEREDICTO = new RegExp(`^\\*\\*(${TIPOS_VEREDICTO.join('|')}) — `);
 const FORMA_VEREDICTO = /^\*\*([A-Z]+) — (.+?) — (.+?)\*\*(.*)$/;
@@ -531,7 +532,7 @@ function veredictosDe(secs, lineas, t) {
     const l = lineas[i].trim();
     const inicio = l.match(INICIO_VEREDICTO);
     if (!inicio) continue;
-    const v = { tipo: inicio[1], fecha: null, firma: null, commit: null, acotada: false, linea: i + 1, forma: false, valorCommit: null, texto: l };
+    const v = { tipo: inicio[1], fecha: null, firma: null, commit: null, acotada: false, tardia: false, linea: i + 1, forma: false, valorCommit: null, texto: l };
     const m = l.match(FORMA_VEREDICTO);
     if (m) {
       v.forma = true;
@@ -544,15 +545,20 @@ function veredictosDe(secs, lineas, t) {
         if (COMMIT.test(v.valorCommit)) v.commit = v.valorCommit;
       }
       v.acotada = tokens.includes('acotada');
+      v.tardia = tokens.includes('tardia');
     }
     out.push(v);
   }
   return out;
 }
 
-const publico = ({ tipo, fecha, firma, commit, acotada, linea }) => ({ tipo, fecha, firma, commit, acotada, linea });
+// `tardia` solo aparece cuando la cabecera lleva el token (SPEC-038 CA-2.1): así
+// la forma del veredicto que no es de ronda tardía no cambia (SPEC-033 CA-2.2).
+const publico = ({ tipo, fecha, firma, commit, acotada, tardia, linea }) =>
+  ({ tipo, fecha, firma, commit, acotada, ...(tardia ? { tardia } : {}), linea });
 
-// El veredicto vigente de un ledger (texto): { tipo, fecha, firma, commit, acotada, linea } o null.
+// El veredicto vigente de un ledger (texto): { tipo, fecha, firma, commit, acotada,
+// tardia?, linea } o null. `tardia: true` si es de una ronda tardía.
 export function leerVeredicto(texto, idioma = IDIOMA_ORIGEN) {
   return veredictoVigente(leerLedger(texto, idioma));
 }
@@ -563,18 +569,24 @@ export function veredictoVigente(ledger) {
   return v ? publico(v) : null;
 }
 
-// Errores de las cabeceras de PARCIAL (CA-2.3): { linea, codigo, vars } con codigo
-// veredicto-forma | veredicto-fecha | veredicto-firma | veredicto-commit. GREEN y
-// RED no se exigen con este formato (no rompe ledgers antiguos).
-export function erroresVeredicto(ledger) {
+// Errores de las cabeceras de PARCIAL y de ronda tardía (SPEC-033 CA-2.3, SPEC-038
+// CA-2.3): { linea, codigo, vars } con codigo veredicto-forma | veredicto-fecha |
+// veredicto-firma | veredicto-commit | veredicto-tardia-acotada |
+// veredicto-tardia-estado. Una cabecera con `tardia` se valida como la del
+// PARCIAL; además no va con `acotada` y solo vale si la spec está en `hecho`
+// (`estadoSpec`, el de su frontmatter). GREEN y RED sin `tardia` no se exigen con
+// este formato (no rompe ledgers antiguos).
+export function erroresVeredicto(ledger, estadoSpec) {
   const errores = [];
   for (const v of ledger.veredictos ?? []) {
-    if (v.tipo !== 'PARCIAL') continue;
+    if (v.tipo !== 'PARCIAL' && !v.tardia) continue;
     const err = (codigo, vars = {}) => errores.push({ linea: v.linea, codigo, vars: { tipo: v.tipo, ...vars } });
     if (!v.forma) { err('veredicto-forma', { texto: v.texto }); continue; }
     if (!FECHA.test(v.fecha)) err('veredicto-fecha', { valor: v.fecha });
     if (v.firma !== FIRMA_VEREDICTO) err('veredicto-firma', { valor: v.firma, firma: FIRMA_VEREDICTO });
     if (!v.commit) err('veredicto-commit', { valor: v.valorCommit ?? '' });
+    if (v.tardia && v.acotada) err('veredicto-tardia-acotada');
+    if (v.tardia && estadoSpec !== 'hecho') err('veredicto-tardia-estado', { estado: estadoSpec ?? '' });
   }
   return errores;
 }
