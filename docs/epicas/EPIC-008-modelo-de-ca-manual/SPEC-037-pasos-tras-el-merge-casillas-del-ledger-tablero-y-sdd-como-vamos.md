@@ -2,11 +2,12 @@
 id: SPEC-037
 tipo: spec
 epica: EPIC-008
-estado: aprobada
+estado: en-progreso
 aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-12-14, por: sdd-arquitecto}
   - {estado: aprobada, fecha: 2026-12-14, por: Alberto Fojo}
+  - {estado: en-progreso, fecha: 2026-12-14, por: sdd-implementador}
 ---
 # SPEC-037 — Pasos tras el merge: casillas del ledger, tablero y sdd-como-vamos
 
