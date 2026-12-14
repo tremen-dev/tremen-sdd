@@ -7,31 +7,37 @@
 // en core/lib/require-spec.mjs y la comparte el pre-commit L2 (RN-01, ADR-002).
 import path from 'node:path';
 import { execSync } from 'node:child_process';
-import { readPayload, readConfig, extractFilePath, extractCwd, deny, allow, esSddJsonDe, mensajeSddJsonIlegible } from './_comun.mjs';
+import { readPayload, readConfig, raizSddDelFichero, extractFilePath, extractCwd, deny, allow, esSddJsonDe, mensajeSddJsonIlegible } from './_comun.mjs';
 import { evaluarRequireSpec } from '../core/lib/require-spec.mjs';
 
 try {
   if (process.env.SDD_SKIP_GATE === '1') allow();
   const payload = readPayload();
-  const cwd = extractCwd(payload);
-  const lectura = readConfig(cwd);
-  if (lectura.estado === 'ausente') allow(); // proyecto sin tremen-sdd (ADR-015)
+  const sesion = extractCwd(payload);
   const fichero = extractFilePath(payload);
   if (!fichero) allow();
+  // La raíz es la del FICHERO, no la de la sesión (ADR-022): la sesión solo hace
+  // absoluta una ruta relativa. Sin raíz, el fichero no es de un proyecto
+  // tremen-sdd (ADR-015, ADR-022 §3), esté donde esté la sesión.
+  const ruta = path.resolve(sesion, fichero);
+  const raiz = raizSddDelFichero(ruta);
+  if (!raiz) allow();
+  const lectura = readConfig(raiz);
+  if (lectura.estado === 'ausente') allow(); // proyecto sin tremen-sdd (ADR-015)
   if (lectura.estado === 'ilegible') {
-    if (esSddJsonDe(cwd, fichero)) allow(); // para poder arreglarlo
+    if (esSddJsonDe(raiz, ruta)) allow(); // para poder arreglarlo
     deny(mensajeSddJsonIlegible(lectura));
   }
   const cfg = lectura.config;
   if (cfg.gates?.requireSpec === false) allow();
-  const rel = path.relative(cwd, path.resolve(cwd, fichero)).replaceAll('\\', '/');
+  const rel = path.relative(raiz, ruta).replaceAll('\\', '/');
   const vigiladas = (cfg.rutasVigiladas ?? []).map((r) => {
     r = r.replaceAll('\\', '/');
     return r.endsWith('/') ? r : r + '/';
   });
   if (rel.startsWith('..') || !vigiladas.some((r) => rel.startsWith(r) || rel + '/' === r)) allow();
-  const rama = execSync('git rev-parse --abbrev-ref HEAD', { cwd, stdio: ['pipe', 'pipe', 'ignore'] }).toString().trim();
-  const { permitido, motivo } = evaluarRequireSpec({ rama, cwd });
+  const rama = execSync('git rev-parse --abbrev-ref HEAD', { cwd: raiz, stdio: ['pipe', 'pipe', 'ignore'] }).toString().trim();
+  const { permitido, motivo } = evaluarRequireSpec({ rama, cwd: raiz });
   if (!permitido) deny(motivo);
   allow();
 } catch { allow(); } // fail-open
