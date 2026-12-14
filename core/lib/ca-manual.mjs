@@ -86,7 +86,15 @@ const OBLIGATORIAS_MANUAL = ['ejecuta', 'bloquea-hecho', 'comprobacion'];
 
 function reconocerCA(linea) {
   const m = linea.match(CA_ENCABEZADO) ?? linea.match(CA_VINETA);
-  return m ? { id: m[1], manual: Boolean(m[2]) } : null;
+  return m ? { id: m[1], manual: Boolean(m[2]), titulo: tituloDe(linea, m[1]) } : null;
+}
+
+// El título de un CA: el texto de su línea sin el prefijo (encabezado o viñeta),
+// sin la negrita, sin el id ni la marca, y sin el separador que los sigue.
+function tituloDe(linea, id) {
+  const s = linea.replace(/^\s{0,3}#{1,6}\s+/, '').replace(/^\s*[-*+]\s+/, '').replace(/\*\*/g, '')
+    .replace(id, '').replace(/\[manual\]/, '');
+  return s.replace(/^[\s—–:-]+/, '').replace(/\s+/g, ' ').trim();
 }
 
 // Lee los CA del cuerpo de una spec, en orden. Cada CA trae su ficha ya
@@ -233,7 +241,7 @@ const IDIOMA_ORIGEN = 'es';
 const ENCABEZADO = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 const esLineaTabla = (l) => /^\s*\|/.test(l);
 // Las marcas de sección que leen los scripts (identificadores: no se traducen).
-export const MARCAS_SECCION = Object.freeze(['matriz', 'evidencia', 'veredicto']);
+export const MARCAS_SECCION = Object.freeze(['matriz', 'evidencia', 'veredicto', 'tras-merge']);
 const MARCA_SECCION = /<!--\s*sdd-seccion:\s*([a-z-]+)\s*-->/g;
 // Centinela con el que la marca sobrevive a lineasVisibles (que borra los
 // comentarios) y sigue sin contar dentro de un bloque de código.
@@ -287,7 +295,7 @@ export function seccionesLedger(texto) {
 
 const cacheTitulos = new Map();
 
-// { matriz, evidencia, veredicto, cabeceraEvidencia } de la plantilla del ledger
+// { matriz, evidencia, veredicto, trasMerge, cabeceraEvidencia } de la plantilla del ledger
 // del idioma (core/templates/<idioma>/artefactos/SPEC.ledger.md; si no existe, la
 // de `es`). El título de cada sección es el de la única sección de la plantilla
 // que lleva su marca. Sin la marca, o con la marca en más de una sección, el
@@ -306,6 +314,7 @@ export function titulosLedger(idioma = IDIOMA_ORIGEN) {
     matriz: unica('matriz')?.titulo ?? null,
     evidencia: evidencia?.titulo ?? null,
     veredicto: unica('veredicto')?.titulo ?? null,
+    trasMerge: unica('tras-merge')?.titulo ?? null,
     cabeceraEvidencia: evidencia?.tablas[0]?.cabecera ?? [],
   };
   cacheTitulos.set(idioma, titulos);
@@ -365,7 +374,142 @@ export function leerLedger(texto, idioma = IDIOMA_ORIGEN) {
       };
     }
   }
-  return { matriz, evidencia, errores, columnasEvidencia: t.cabeceraEvidencia, veredictos: veredictosDe(secs, lineas, t) };
+  return {
+    matriz, evidencia, errores, columnasEvidencia: t.cabeceraEvidencia, veredictos: veredictosDe(secs, lineas, t),
+    trasMerge: trasMergeDe(secs, lineas, t),
+  };
+}
+
+// --- Pasos tras el merge y sus casillas (ADR-023 §1, §2; SPEC-037) ---
+//
+// Una casilla es una línea de lista de la sección «tras-merge» con esta forma:
+//   - [ ] CA-4 (`desde 2026-12-20`) — texto libre
+// `[ ]`, `[x]` o `[X]`; el id del CA, con o sin negrita; opcional, entre
+// paréntesis, el token `desde AAAA-MM-DD` entre backticks; detrás, texto libre.
+// Las demás líneas de la sección (y lo que va en comentarios o en bloques de
+// código) no son casillas.
+const CASILLA = /^\s*[-*+]\s+\[([ xX])\]\s+(?:\*\*)?(CA-M?\d+)(?![\w-])(?:\*\*)?(.*)$/;
+
+function casillaDe(linea, numero) {
+  const m = linea.match(CASILLA);
+  if (!m) return null;
+  const tokens = [...(m[3].match(/^\s*\(([^)]*)\)/)?.[1] ?? '').matchAll(/`([^`]*)`/g)].map((x) => x[1].trim());
+  const desde = tokens.find((x) => /^desde(\s|$)/.test(x));
+  return { ca: m[2], marcada: m[1] !== ' ', desde: desde === undefined ? null : desde.slice('desde'.length).trim(), linea: numero };
+}
+
+// { titulo, seccion, casillas }: `seccion` dice si el ledger trae la sección.
+function trasMergeDe(secs, lineas, t) {
+  const sec = t.trasMerge ? secs.filter((s) => s.titulo === t.trasMerge) : [];
+  const casillas = [];
+  for (const s of sec) {
+    for (let i = s.desde; i < s.hasta; i++) {
+      const c = casillaDe(lineas[i], i + 1);
+      if (c) casillas.push(c);
+    }
+  }
+  return { titulo: t.trasMerge, seccion: sec.length > 0, casillas };
+}
+
+// ¿Es el CA un paso tras el merge? Un CA [manual] con `bloquea-hecho: no` (ADR-023 §1).
+export const esPaso = (ca) => ca.manual && !ca.bloqueaHecho;
+
+// La fecha de la última entrada `hecho` del historial (AAAA-MM-DD), o null.
+export function fechaHecho(historial) {
+  const h = (historial ?? []).filter((x) => x?.estado === 'hecho').at(-1);
+  return h?.fecha === undefined || h.fecha === null ? null : String(h.fecha);
+}
+
+// Los pasos tras el merge de una spec, en el orden de la spec (ADR-023 §1, §2):
+//   [{ spec, ca, titulo, ejecuta, orden, abierto, casilla, fecha, dependeDe, dependenciasAbiertas }]
+// `abierto`: no está cerrado en la matriz (estadoCierra), también sin fila o sin
+// matriz. `casilla`: { marcada, desde, linea } o null. `fecha`: la fecha efectiva,
+// el `desde` válido de su casilla o, sin él, la de la última entrada `hecho` del
+// historial. `dependenciasAbiertas`: las de `depende-de` que no están cerradas.
+export function pasosTrasMerge(cas, ledger, historial = [], spec = null) {
+  const hecho = fechaHecho(historial);
+  const casillas = ledger.trasMerge?.casillas ?? [];
+  return cas.filter(esPaso).map((ca) => {
+    const c = casillas.find((x) => x.ca === ca.id) ?? null;
+    const desde = c?.desde && FECHA.test(c.desde) ? c.desde : null;
+    return {
+      spec, ca: ca.id, titulo: ca.titulo, ejecuta: ca.ejecuta, orden: cas.indexOf(ca),
+      abierto: !caCerrado(ledger, ca.id),
+      casilla: c ? { marcada: c.marcada, desde: c.desde, linea: c.linea } : null,
+      fecha: desde ?? hecho,
+      dependeDe: ca.dependeDe,
+      dependenciasAbiertas: ca.dependeDe.filter((d) => !caCerrado(ledger, d)),
+    };
+  });
+}
+
+// Ordena pasos (de una o varias specs) como pide ADR-023 §1: un paso va siempre
+// detrás de los pasos de la lista de los que depende; después, por fecha
+// efectiva, por id de spec y por el orden del CA en la spec. Sin fecha, al final.
+export function ordenarPasos(pasos) {
+  const clave = (p) => `${p.spec ?? ''}\u0000${p.ca}`;
+  const enLista = new Set(pasos.map(clave));
+  const antes = (a, b) => {
+    const fa = a.fecha ?? '￿';
+    const fb = b.fecha ?? '￿';
+    if (fa !== fb) return fa < fb ? -1 : 1;
+    const sa = a.spec ?? '';
+    const sb = b.spec ?? '';
+    if (sa !== sb) return sa < sb ? -1 : 1;
+    return a.orden - b.orden;
+  };
+  const pendientes = [...pasos];
+  const hechos = new Set();
+  const out = [];
+  while (pendientes.length) {
+    const listos = pendientes.filter((p) => (p.dependenciasAbiertas ?? [])
+      .map((d) => `${p.spec ?? ''}\u0000${d}`).every((k) => !enLista.has(k) || hechos.has(k)));
+    // Un ciclo de depende-de (ya es un error de valida.mjs) no deja a nadie listo:
+    // entonces se toma el primero por fecha, para no perder ningún paso.
+    const siguiente = (listos.length ? listos : pendientes).sort(antes)[0];
+    pendientes.splice(pendientes.indexOf(siguiente), 1);
+    hechos.add(clave(siguiente));
+    out.push(siguiente);
+  }
+  return out;
+}
+
+// Errores de las casillas de un ledger de una spec del modelo (ADR-023 §2):
+//   [{ ca, linea, codigo, vars }] con codigo casilla-ca-inexistente |
+//   casilla-bloquea | casilla-no-manual | casilla-repetida | casilla-no-coincide |
+//   casilla-desde. No para en el primero.
+export function erroresCasillas(cas, ledger) {
+  const porId = new Map(cas.map((c) => [c.id, c]));
+  const casillas = ledger.trasMerge?.casillas ?? [];
+  const errores = [];
+  for (const c of casillas) {
+    const err = (codigo, vars = {}) => errores.push({ ca: c.ca, linea: c.linea, codigo, vars });
+    const ca = porId.get(c.ca);
+    if (!ca) err('casilla-ca-inexistente');
+    else if (!ca.manual) err('casilla-no-manual');
+    else if (ca.bloqueaHecho) err('casilla-bloquea');
+    else {
+      const cerrado = caCerrado(ledger, c.ca);
+      if (c.marcada !== cerrado) {
+        err('casilla-no-coincide', {
+          marca: c.marcada ? '[x]' : '[ ]', esperada: cerrado ? '[x]' : '[ ]', celda: filasDe(ledger, c.ca)[0]?.celda ?? '',
+        });
+      }
+    }
+    if (c.desde !== null && !FECHA.test(c.desde)) err('casilla-desde', { valor: c.desde });
+  }
+  for (const [id, repetidas] of agrupar(casillas, (c) => c.ca)) {
+    if (repetidas.length > 1) {
+      errores.push({ ca: id, linea: repetidas[1].linea, codigo: 'casilla-repetida', vars: { lineas: repetidas.map((c) => c.linea).join(', ') } });
+    }
+  }
+  return errores;
+}
+
+// Pasos abiertos sin casilla (ADR-023 §2, la guarda de `hecho`): ids, en el orden de la spec.
+export function pasosSinCasilla(cas, ledger) {
+  const conCasilla = new Set((ledger.trasMerge?.casillas ?? []).map((c) => c.ca));
+  return pasosTrasMerge(cas, ledger).filter((p) => p.abierto && !conCasilla.has(p.ca)).map((p) => p.ca);
 }
 
 // --- Cabecera del veredicto (ADR-020 §6, SPEC-033 CA-2) ---
