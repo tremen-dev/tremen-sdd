@@ -2,13 +2,14 @@
 id: SPEC-035
 tipo: spec
 epica: EPIC-MANT
-estado: en-revision
+estado: hecho
 aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-12-14, por: sdd-arquitecto}
   - {estado: aprobada, fecha: 2026-12-14, por: Alberto Fojo}
   - {estado: en-progreso, fecha: 2026-12-14, por: sdd-implementador}
   - {estado: en-revision, fecha: 2026-12-14, por: sdd-implementador}
+  - {estado: hecho, fecha: 2026-12-14, por: sdd-verificador}
 ---
 # SPEC-035 — estado.mjs acepta el id del artefacto y explica su uso
 
