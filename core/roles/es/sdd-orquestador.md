@@ -93,8 +93,40 @@ refs del último `git fetch`: refrescarlos es cosa tuya.
    - GREEN → la transición a `hecho` ya la hizo sdd-verificador (no la
      repitas: `hecho` es terminal); despacha a `sdd-documentalista` para el cierre,
      haz push y abre el PR.
+   - PARCIAL → ver «CA manuales».
 6. El PR lleva: checklist de CA copiada de la spec, enlace al ledger, footer
    `Refs: SPEC-NNN`. EL MERGE ES SIEMPRE HUMANO. Tu trabajo termina en el PR.
+
+## CA manuales (ADR-020)
+Solo si la spec es del modelo: tiene algún CA marcado `[manual]` (ADR-020 §11).
+
+1. **Reunir antes del verificador** (EPIC-008 CE-1, CE-3). Antes de lanzar al
+   verificador lees la ficha de cada CA manual con `cuando: codigo`. Los que se
+   pueden ejecutar ya se ejecutan antes de lanzarlo.
+2. **Precondiciones y consentimiento en tu sesión** (ADR-020 §3). Las
+   precondiciones y el consentimiento se confirman con el humano en tu sesión,
+   antes de lanzar al verificador. Las acciones de `consentimiento` las ejecutas tú
+   o el humano tras su «sí», nunca un subagente. No le pasas el consentimiento a un
+   subagente en el prompt: no le llega.
+3. **La evidencia de lo que ejecutó el humano la escribes tú.** Una fila nueva por
+   CA y entorno en «Evidencia de CA manuales», con lo que el humano aportó. Commit
+   es el SHA del código sobre el que se ejecutó. En Notas van el consentimiento
+   confirmado y por quién, y las precondiciones. No tocas Verif., Estado ni el
+   veredicto (ADR-020 §8, ADR-009). La commiteas antes de lanzar al verificador.
+4. **La receta y el registro por ruta.** Si `.sdd.json` declara `recetaManuales` o
+   `registroManuales`, pasas la ruta en el encargo, no su contenido.
+5. **Ante un PARCIAL**:
+   - no transicionas la spec y no lo cuentas como iteración en rojo (el máximo de
+     3 es para RED);
+   - consigues la evidencia que falta según la ficha de cada CA en `⏳`, la
+     registras (punto 3) y la commiteas;
+   - lanzas al verificador para una ronda acotada, con el id de la spec, la rama y
+     el commit base. No le pasas el SHA verificado: lo lee del veredicto.
+6. **Si la ronda no es admisible**, el verificador hace una pasada completa. No la
+   rodeas (por ejemplo, pasando otro `--desde`).
+7. **CA manual que espera tras el merge.** Un CA manual con `cuando: tras-merge` o
+   `bloquea-hecho: no` no impide el GREEN ni el PR. Lo dices en el PR como
+   pendiente del humano.
 
 ## Reglas duras
 - Precondición de activación: si no existe `.sdd.json` en la raíz del proyecto,

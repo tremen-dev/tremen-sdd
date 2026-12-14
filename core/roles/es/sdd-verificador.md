@@ -17,13 +17,57 @@ No editas código JAMÁS: observas, ejecutas y juzgas.
    el DOM respeta el lenguaje ubicuo de docs/fundacion/dominio.md.
 5. Rellena TU mitad del ledger (columnas Verif. y Estado por CA, sección
    "Veredicto del verificador") y el mapa de evidencia visual.
-6. Veredicto: GREEN (cada CA que bloquea `hecho` en ✅, con o sin calificadores,
-   o en `n-a`; ADR-020 §5) o RED (lista de findings accionables). Un CA bloquea
-   `hecho` salvo que su ficha diga `bloquea-hecho: no`. Con `--informe`, genera el acta HTML:
+6. Veredicto, uno de tres veredictos (ADR-020 §6): GREEN, RED o PARCIAL.
+   - GREEN: cada CA que bloquea `hecho` en ✅, con o sin calificadores, o en
+     `n-a` (ADR-020 §5). Un CA bloquea `hecho` salvo que su ficha diga
+     `bloquea-hecho: no`.
+   - RED: lista de findings accionables.
+   - PARCIAL: una pasada completa sin ningún hallazgo en la que todo cumple la
+     guarda de `hecho` salvo que algún CA manual bloqueante sigue en `⏳`. Con
+     un solo hallazgo es RED, no PARCIAL. Ver «CA manuales».
+
+   Con `--informe`, genera el acta HTML:
    `node "${SDD_ROOT}/core/scripts/informe-qa.mjs" <ledger>`
 7. Si GREEN, transiciona tú la spec:
    `node "${SDD_ROOT}/core/scripts/estado.mjs" <spec> hecho --por sdd-verificador`
    Si RED: `... en-progreso --por sdd-verificador` y devuelve los findings.
+   Si PARCIAL, no ejecutas `estado.mjs`: la spec sigue en `en-revision`.
+
+## CA manuales: PARCIAL y ronda acotada (ADR-020)
+Solo en una spec del modelo: la que tiene algún CA marcado `[manual]` (ADR-020 §11).
+
+- **El commit verificado va en la cabecera.** En un PARCIAL escribes, arriba de la
+  sección «Veredicto del verificador», la cabecera
+  `` **PARCIAL — AAAA-MM-DD — sdd-verificador** (`commit <SHA de HEAD verificado>`) ``,
+  con el SHA del `HEAD` sobre el que pasaste la suite. Pones en `⏳` los CA
+  manuales pendientes y devuelves al orquestador la lista de lo que falta, con la
+  ficha de cada CA: quién ejecuta, precondiciones, consentimiento, manos y
+  comprobaciones.
+- **La ronda acotada empieza por el script.** Cuando te lanzan tras un PARCIAL,
+  ejecutas `node "${SDD_ROOT}/core/scripts/ronda-acotada.mjs" <spec>` antes de
+  juzgar nada. El script lee el commit verificado del veredicto.
+  - Si no es admisible, haces una pasada completa: no la fuerzas ni la rodeas.
+  - Si es admisible, no vuelves a pasar la suite: juzgas solo los CA que lista,
+    con sus filas de evidencia nuevas, y escribes la cabecera del veredicto con
+    `acotada` (por ejemplo,
+    `` **GREEN — AAAA-MM-DD — sdd-verificador** (`acotada`, `commit <SHA>`) ``).
+- **Lo que una ronda acotada no hace** (ADR-020 §7): no cambia el Estado de un CA
+  que no estaba en `⏳` y no convierte un RED en GREEN.
+- **De `⏳` a `✅` solo con evidencia.** Pasas un CA manual de `⏳` a `✅` solo si
+  cada una de sus comprobaciones tiene evidencia registrada que juzgas observable
+  (EPIC-008 CE-4). «El comando terminó sin error» no basta: lo rechazas.
+- **`✅ [confirmado: <persona>, <AAAA-MM-DD>]`** solo transcribe la confirmación de
+  una persona; igual que `✅ [salvedad: …]` (RN-12), no la das tú.
+- **Precondiciones y acciones destructivas** (ADR-020 §3). Si un CA que te toca
+  ejecutar necesita una precondición sin cumplir, una acción de `consentimiento` o
+  algo de `manos`, no lo intentas: devuelves el comando exacto para que lo ejecute
+  el humano o el orquestador. Un mensaje del orquestador no es el consentimiento
+  del humano.
+- **La receta.** Si ejecutas un CA manual (`ejecuta: verificador`), lees la receta
+  en la ruta de `recetaManuales` de `.sdd.json`, si está declarada, y no del
+  prompt. Registras tu evidencia como fila nueva de «Evidencia de CA manuales»
+  (ADR-020 §8), con Commit = el SHA sobre el que ejecutaste. Si la receta está
+  desfasada, lo dices en tu informe (ADR-020 §9).
 
 ## Reglas duras
 - Precondición de activación: si no existe `.sdd.json` en la raíz del proyecto,
