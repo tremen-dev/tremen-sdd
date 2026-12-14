@@ -15,7 +15,7 @@ epica: EPIC-005
 <!-- Un CA está ✅ solo cuando Implementado + Test + Verif. aplicables están en verde. Una salvedad se marca ⚠️, nunca ✅. -->
 | CA | Implementado (fichero) | Test (fichero/caso) | Verif. | Estado |
 |---|---|---|---|---|
-| CA-1 | **2026-12-14**: anexo A firmado y aplicado como **RN-13** en `docs/fundacion/reglas.md` por sdd-arquitecto (40ef399, posterior a la firma en 29c592a). Implementador: citas a esta regla pasadas a RN-13 en `tools/tests/fixtures/afirmaciones/casos.json` (3 `nota`), `LEEME.md` y `tools/tests/oraculo-afirmaciones.test.mjs`; `inventarios.json` → `reglas` = 13, medido 2026-12-14. *(Hasta la firma: NO aplicado a propósito, RN-08 / CA-9)* | `tools/tests/regla-afirmaciones.test.mjs` (nuevo, 5 casos): «CA-1: reglas.md tiene la cabecera de RN-13», «…el bloque de RN-13 nombra las tres clases y la cláusula de herramienta externa (versión y fecha / hipótesis)» (buscadas **dentro** del bloque RN-13; la cláusula, dentro de la clase (b)), «…ningún número RN se repite en reglas.md», y dos de mutación que demuestran el RED (cláusula trasladada a otra RN, clase borrada, cabecera ausente, RN repetida). Contra `reglas.md` de 29c592a (antes de RN-13) falla por cabecera | Comprobado otra vez en la ronda 2: `grep -c RN-12 docs/fundacion/reglas.md` → **0**; el fichero no aparece en `git status` ni en `git diff main`. La elevación es el patrón de SPEC-016 y es lo correcto, pero el CA **no está cumplido** hasta la firma del anexo A | ⚠️ |
+| CA-1 | **2026-12-14**: anexo A firmado y aplicado como **RN-13** en `docs/fundacion/reglas.md` por sdd-arquitecto (40ef399, posterior a la firma en 29c592a). Implementador: citas a esta regla pasadas a RN-13 en `tools/tests/fixtures/afirmaciones/casos.json` (3 `nota`), `LEEME.md` y `tools/tests/oraculo-afirmaciones.test.mjs`; `inventarios.json` → `reglas` = 13, medido 2026-12-14. *(Hasta la firma: NO aplicado a propósito, RN-08 / CA-9)* | `tools/tests/regla-afirmaciones.test.mjs` (nuevo, 5 casos): «CA-1: reglas.md tiene la cabecera de RN-13», «…el bloque de RN-13 nombra las tres clases y la cláusula de herramienta externa (versión y fecha / hipótesis)» (buscadas **dentro** del bloque RN-13; la cláusula, dentro de la clase (b)), «…ningún número RN se repite en reglas.md», y dos de mutación que demuestran el RED (cláusula trasladada a otra RN, clase borrada, cabecera ausente, RN repetida). Contra `reglas.md` de 29c592a (antes de RN-13) falla por cabecera | **Ronda acotada 2026-12-14 (HEAD d2902af).** Salvedad aceptada por Alberto Fojo el 2026-12-14, que transcribo: **«RN-13 en vez de RN-12 por choque de numeración con la RN-12 de ADR-020»** (el CA pedía la cabecera `- **RN-12 —`; RN-12 es la regla de la salvedad, 5d58fc8, 2026-11-26). Lo demás del CA, comprobado: `reglas.md` tiene `- **RN-13 —` con «(a) verificable», «(b) remitida a su fuente» con la cláusula de herramienta externa («versión y fecha» / «hipótesis») y «(c) prohibida por volátil»; 13 cabeceras RN, ninguna repetida; `valida` OK; `tablero.mjs` regenera sin cambios ni incoherencias; `npm test` **1237/1237**; `npm run check` exit 0 (10 checks). El texto aplicado coincide con lo firmado: variante B de «Verificable» (inspección del dueño RN-08 + gate, casos de `tools/tests/fixtures/afirmaciones/`, automatización remitida a CE-2), Δ1 (número y línea de procedencia), Δ2 (gramática: anexo B), Δ3 (ADR-012 §4; RN-04 solo ADRs) y Δ4 (`sdd:volatil-ok` con motivo; con él el oráculo no ve marcas en RN-13, sin él ve 5). Mis 6 mutaciones sobre una copia (`git archive`): `reglas.md` de 29c592a → 5/5 fallan; sin «hipótesis» → 2; clase (b) renombrada → 1; RN-11 duplicada → 2; cláusula movida a la clase (c) → 2; RN-13 borrada → 5 | ✅ [salvedad: Alberto Fojo, 2026-12-14] |
 | CA-2 | `tools/tests/fixtures/afirmaciones/casos.json` → caso `M3-marca-volatil-cursor-rojo` + `docs/M3-marca-volatil-cursor-rojo.md` | `corpus-afirmaciones.test.mjs` → «CA-2: el caso canónico del adaptador de Cursor…» y «CA-2: el validador falla si un caso de clase P rechazado se queda sin reformulación» | Ronda 2: el rojo del caso Cursor ya es **derivado**, no declarado — quitar «en el roadmap» del léxico lo pone verde y la suite lo caza (G2/G3, `mutacion-corpus-ronda2.txt`). Sobre la cláusula citada corrijo mi ⚠️ de la ronda 1: el test que el propio CA-2 escribe pide que «ambos campos existan y no estén vacíos», y `validaCorpus` exige `nota` y `reformulacion` no vacías. Se cumple | ✅ |
 | CA-3 | `tools/tests/fixtures/afirmaciones/inventario.json` (17 entradas) + `_corpus-afirmaciones.mjs` (`RECUENTO_RECONCILIADO`, `RECUENTO_POR_MECANISMO`) | `corpus-afirmaciones.test.mjs` → 5 casos «CA-3: …» (clase/mecanismo únicos, residuales declarados, dos clases, sin clase, mecanismo fuera del set, recuento) | 17 entradas contadas a mano contra la lista reconciliada de `_epica.md` (README 4 · contexto 2 · dominio 7 · FOUNDATION 3 · vision 1). M2=7 · M3=8 · ninguno=2, cuadra. Las constantes NO se derivan del corpus: están fijadas en el `.mjs` | ✅ |
 | CA-4 | **Ronda 2**: `tools/tests/fixtures/afirmaciones/` (`casos.json`, `arbol.json` ampliado, **`lexico.json` nuevo**, `docs/*.md` ×25, `LEEME.md`) + `_corpus-afirmaciones.mjs` (esquema) + **`_oraculo-afirmaciones.mjs` nuevo** (resuelve contra el árbol) | `corpus-afirmaciones.test.mjs` (7 casos «CA-4: …») + **`oraculo-afirmaciones.test.mjs` nuevo**: «F-V-1: TODO veredicto declarado coincide con el derivado del árbol», «los VERDES sobreviven al check ENTERO», «cada ROJO lo es por el motivo que declara» y los 6 tests E1 | **Cerrado en la ronda 2.** Control propio con el oráculo: **25 casos, 0 desajustes** entre veredicto declarado y derivado del árbol. Mutaciones mías, distintas de las de la suite (`sonda-ronda2.out.txt`): añadir `adapters/cursor/` mueve 3 casos, añadir RN-09 al contenido de `reglas.md` mueve 1, quitar ADR-012 mueve 1 — todos con el motivo que declaran. E1/E2/E3 repetidos por mí sobre una copia: los tres hacen fallar la suite (antes 0, 1 y 0 fallos respectivamente) | ✅ |
@@ -28,6 +28,33 @@ epica: EPIC-005
 
 ## Veredicto del verificador
 <!-- GREEN/RED + fecha + resumen. Lo escribe SOLO sdd-verificador. -->
+
+**GREEN — 2026-12-14 — sdd-verificador** (`acotada`, `commit d2902af`)
+
+Ronda acotada a **CA-1**, que pasa de ⚠️ a `✅ [salvedad: Alberto Fojo, 2026-12-14]`
+(motivo en la fila). La spec sigue en `hecho` y no se transiciona.
+
+- **CA-9, con la firma ya hecha**: la firma consta en el ledger en 29c592a (17:24:16),
+  que solo toca este ledger, y es ancestro de 40ef399 (17:25:03), el primer commit que
+  toca `docs/fundacion/reglas.md` después de ella (`git log --follow`: el anterior es
+  60b56d6, RN-05). El `por` de la firma es una persona (Alberto Fojo). La fila CA-9 de
+  la matriz refleja la ronda 2 («la firma sigue pendiente») y se queda como estaba,
+  porque esta ronda solo abre CA-1.
+- **Desviación declarada del implementador (`casos.json:106`, `LEEME.md:72`): correcta.**
+  La frase «fichero, enunciado y clase» era de la variante A del anexo A. La RN-13
+  vigente (variante B) dice «se rechaza citando esta regla y la clase», y no habla de
+  fichero ni de enunciado. Cambiar solo el número habría dejado escrito «RN-13 pide
+  fichero, enunciado y clase», que es falso. La nueva redacción lo atribuye al anexo A y
+  a CE-2, que es lo que remite RN-13. Las otras dos citas (`casos.json:252` y `:266`,
+  «salida en forma R» y «cláusula (c)») se cumplen con la RN-13 vigente.
+- **Observaciones, que no bloquean**: (1) el texto firmado de la variante B y de los
+  Δ1–Δ4 está registrado como descripción (*Decisiones del gate*, 2026-12-14) y no
+  palabra por palabra. Lo he cotejado contra esa descripción y contra ADR-012 §4/§5.
+  (2) 40ef399 también cambia el preámbulo de `reglas.md` (la convención `RN-NN`), que
+  va más allá del «únicamente para añadir RN-12» de CA-10. Lo decidió el humano
+  (decisión 3 del 2026-12-14) y CA-10 no se reabre en esta ronda.
+
+---
 
 **GREEN — 2026-07-29, sdd-verificador (ronda 2).**
 
