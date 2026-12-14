@@ -362,8 +362,14 @@ que ninguna escritura sobre `docs/fundacion/` o `FOUNDATION.md` ocurra **antes**
 de esa firma, y el commit que añada RN-12 debe ser posterior a la entrada de firma
 en este ledger.
 
-**Estado: PENDIENTE DE FIRMA.** Texto propuesto, literal del anexo A de SPEC-018,
-para añadir al final de `docs/fundacion/reglas.md` con el formato de las demás RN:
+**Estado: FIRMADA el 2026-12-14 (Alberto Fojo); se aplica como RN-13.** El texto de
+abajo es el propuesto en su día y se conserva como registro; el vigente es el de
+`docs/fundacion/reglas.md`, que difiere en el número, en la cláusula «Verificable»
+(variante B) y en los cambios Δ1–Δ4 firmados (ver *Decisiones del gate registradas*,
+2026-12-14).
+
+Texto propuesto, literal del anexo A de SPEC-018, para añadir al final de
+`docs/fundacion/reglas.md` con el formato de las demás RN:
 
 > - **RN-12 — Un documento de verdad solo afirma lo verificable o lo remitido.**
 >   Toda afirmación de `FOUNDATION.md`, `docs/fundacion/` y `README.md` pertenece
@@ -394,7 +400,7 @@ para añadir al final de `docs/fundacion/reglas.md` con el formato de las demás
 
 | Anexo | Firmado por | Fecha |
 |---|---|---|
-| A (RN-12) | *pendiente* | *pendiente* |
+| A (aplicado como RN-13; «Verificable»: variante B; Δ1, Δ2, Δ3 y Δ4 firmados) | Alberto Fojo | 2026-12-14 |
 
 **Test de CA-1, listo para añadir el mismo día que RN-12** (no se añade ahora
 porque hoy saldría rojo y ADR-011 §5 prohíbe ablandarlo para que pase):
@@ -432,6 +438,30 @@ inexistente el día que se escribe—.
 - **Los ADRs quedan fuera del ámbito** (RN-04), igual que specs, ledgers, épicas,
   `core/roles/` y `site/`. Escrito en el texto de RN-12 para que nadie los
   «corrija» después creyendo que se olvidaron.
+- **2026-12-14, Alberto Fojo — firma del anexo A, aplicado como RN-13.** Transcrito
+  por sdd-arquitecto desde el gate. Cuatro decisiones:
+  1. **La regla entra como RN-13, no como RN-12.** El número RN-12 lo ocupó la regla
+     de la salvedad de ADR-020 §4 (5d58fc8, 2026-11-26) antes de esta firma, y se
+     queda en RN-12. ADR-012 §5 y ADR-016 citan esta regla como «RN-12» y no se
+     editan (RN-04): la línea de procedencia de RN-13 lo explica.
+  2. **Salvedad de CA-1 aceptada por el humano**: «RN-13 en vez de RN-12 por choque
+     de numeración con la RN-12 de ADR-020». La transcribe a la matriz el
+     sdd-verificador (RN-12), no este rol.
+  3. **Las RN que esperan firma no reservan número**: se citan como `RN-NN` hasta
+     que se aplican a `reglas.md`. La convención se escribe solo en el preámbulo de
+     `docs/fundacion/reglas.md`, en el mismo commit que RN-13; sin spec en
+     EPIC-MANT para el rol ni las plantillas. SPEC-026 no se toca: con la
+     procedencia de RN-13, su «el siguiente RN libre después de la RN-12 de
+     SPEC-018» se lee como RN-14.
+  4. **Texto firmado**: anexo A con la cláusula «Verificable» sustituida por la
+     **variante B** (verificación por inspección en el gate del dueño, RN-08; casos
+     ejecutables en `tools/tests/fixtures/afirmaciones/`; la automatización remitida
+     a CE-2 de EPIC-005), y con los cambios **Δ1** (número y línea de procedencia),
+     **Δ2** (remisión a la gramática del marcador, anexo B de SPEC-018), **Δ3** (la
+     exclusión de specs, ledgers y épicas se apoya en ADR-012 §4; RN-04 solo para
+     los ADRs) y **Δ4** (exención `sdd:volatil-ok` para el léxico que la clase (c)
+     cita como ejemplo). La variante A se descartó porque describía en presente un
+     check que no existe en el repo.
 
 ## Salvedades / follow-ups
 
