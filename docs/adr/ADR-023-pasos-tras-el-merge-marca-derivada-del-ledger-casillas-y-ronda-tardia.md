@@ -1,9 +1,11 @@
 ---
 id: ADR-023
 tipo: adr
-estado: borrador
+estado: aprobada
 historial:
   - {estado: borrador, fecha: 2026-12-14, por: sdd-arquitecto}
+  - {estado: aprobada, fecha: 2026-12-14, por: Alberto Fojo}
+aprobada-por: Alberto Fojo
 ---
 # ADR-023: Pasos tras el merge: marca derivada del ledger, casillas y ronda tardía
 
