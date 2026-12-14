@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// CA-9 (b): core/ es la única copia versionada del método. No existe ninguna copia
-// del núcleo comiteada fuera de core/ (ni dentro de un adaptador, ni en dist/), y
-// dist/ no tiene ficheros trackeados. Protege CE-1/CE-3.
+// CA-9 (b): core/ es la única copia EDITABLE del método; cualquier otra copia
+// comiteada es artefacto generado y solo vive en la rama de publicación `release`
+// (RN-05, ADR-010 §7). En las ramas de fuente, donde corre este check, no existe
+// ninguna copia del núcleo comiteada fuera de core/ (ni dentro de un adaptador, ni
+// en dist/), y dist/ no tiene ficheros trackeados. Protege CE-1/CE-3.
 import { execSync } from 'node:child_process';
 import { REPO_ROOT } from './_util.mjs';
 import { esEntrypoint } from '../../core/lib/entrypoint.mjs';
@@ -50,5 +52,5 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
     console.error('[fuente-unica] FALLA:\n' + infractores.map((i) => ` - ${i.fichero}: ${i.motivo}`).join('\n'));
     process.exit(1);
   }
-  console.log('[fuente-unica] OK: core/ es la única copia versionada del núcleo.');
+  console.log('[fuente-unica] OK: core/ es la única copia editable del núcleo.');
 }
