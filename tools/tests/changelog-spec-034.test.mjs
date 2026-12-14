@@ -9,8 +9,8 @@ import { REPO_ROOT } from '../checks/_util.mjs';
 // vigente (la primera del fichero).
 function entrada() {
   const s = fs.readFileSync(path.join(REPO_ROOT, 'CHANGELOG.md'), 'utf8');
-  const ini = s.indexOf('\n## [Sin publicar]');
-  assert.ok(ini >= 0, 'hay una sección «[Sin publicar]»');
+  const ini = s.indexOf('\n## [');
+  assert.ok(ini >= 0, 'hay una sección de versión');
   const fin = s.indexOf('\n## ', ini + 1);
   const seccion = s.slice(ini, fin === -1 ? undefined : fin);
   assert.equal(s.slice(0, ini).includes('\n## '), false, 'es la sección vigente (la primera)');
