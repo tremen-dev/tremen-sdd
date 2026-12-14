@@ -5,10 +5,26 @@ Todas las novedades relevantes de este proyecto se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
-## [Sin publicar] — 0.5.1
+## [Sin publicar] — 0.6.0
 
 ### Añadido
 
+- **Adaptador de Google Antigravity** (SPEC-019, SPEC-020, SPEC-022, EPIC-006,
+  ADR-013). Cuarto harness sobre el mismo núcleo, construido en `dist/antigravity/`:
+  - `plugin.json`, las skills de los roles y los comandos `sdd-init` y `sdd-tablero`.
+    Leen el núcleo; no duplican su prosa.
+  - Enforcement L1: `hooks.json` intercepta las escrituras (`write_to_file`,
+    `replace_file_content`, `multi_replace_file_content`) en `PreToolUse`, y
+    `require-spec` y `protege-verdad` deniegan las no autorizadas.
+  - `/sdd-init` estampa un `AGENTS.md` con las reglas de trabajo. `README.md` y
+    `docs/arquitectura.md` documentan la instalación.
+  - Los otros harnesses no cambian. El despacho de subagentes con contexto aislado
+    llegó después, con SPEC-023 (ver «Corregido»).
+- **Ficha de CA manual** (SPEC-030, EPIC-008, ADR-020 §1–§5). Un CA puede llevar la
+  marca `[manual]` con su ficha: quién lo ejecuta, qué necesita del humano, cómo se
+  comprueba y si bloquea el cierre. `valida.mjs` comprueba el formato, y
+  `estado.mjs … hecho` se niega mientras un CA manual bloqueante siga sin cerrar.
+  Solo afecta a las specs con algún CA `[manual]`.
 - **Evidencia de CA manuales y ronda acotada** (SPEC-032, EPIC-008, ADR-020 §7–§9,
   ADR-021). Solo afecta a las specs con algún CA `[manual]`; las demás no cambian.
   - La plantilla del ledger trae la sección «Evidencia de CA manuales». `valida.mjs`
@@ -60,8 +76,20 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- **Skills, agentes, roles y scripts del núcleo no actúan sin `.sdd.json`**
+  (SPEC-024, EPIC-FIX, ADR-015). Antes, sin `.sdd.json`, el arranque caía a `es` y el
+  rol seguía. Ahora para. Si se invocó un rol o un comando SDD, avisa y sugiere
+  `/sdd-init`. Si la skill se activó sola por una petición genérica, atiende la
+  petición sin aplicar tremen-sdd. Los scripts del núcleo salen con error y no
+  escriben nada. **Al actualizar**: en un repo sin `.sdd.json`, tremen-sdd deja de
+  aplicarse; con `.sdd.json`, nada cambia.
+- **Idioma por proyecto** (SPEC-025, EPIC-007, ADR-016). El campo `idioma` de
+  `.sdd.json` elige el catálogo de mensajes del núcleo y de los adaptadores, y las
+  plantillas de `core/templates/<idioma>/`. Hoy solo existe `es`, así que ningún
+  texto cambia. **Al actualizar**: un `idioma` no soportado hace fallar a
+  `valida.mjs` y a `/sdd-init`; con `es` o sin el campo, nada cambia.
 - **Un `.sdd.json` con un campo mal tipado cierra los gates** (SPEC-029, EPIC-FIX,
-  ADR-019). **A partir de 0.5.1**, el lector de `.sdd.json` aplica un esquema mínimo, y
+  ADR-019). **A partir de 0.6.0**, el lector de `.sdd.json` aplica un esquema mínimo, y
   un objeto que no lo cumple cuenta como ilegible (ADR-017): los hooks deniegan las
   escrituras (salvo la del propio `.sdd.json`), el pre-commit bloquea y `valida.mjs`
   falla. El mensaje nombra cada campo que falla, con lo esperado y lo encontrado.
@@ -85,6 +113,19 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Corregido
 
+- **Un `.sdd.json` ilegible ya no apaga los gates** (SPEC-027, EPIC-FIX, ADR-017). Un
+  `.sdd.json` que existe pero no se puede leer (JSON roto, vacío, `null`, un array,
+  un número o un directorio) dejaba pasar todo en los hooks y en el pre-commit. Ahora
+  `require-spec` deniega las escrituras (salvo la del propio `.sdd.json`), el
+  pre-commit bloquea y `valida.mjs` falla, con un mensaje que dice qué pasa. Un BOM
+  UTF-8 no cuenta como ilegible. **Al actualizar**: un `.sdd.json` roto cierra los
+  gates hasta que se corrija o se borre.
+- **Se trabaja sobre la base remota** (SPEC-028, EPIC-FIX, ADR-018). El orquestador
+  hace `git fetch` y crea las ramas desde `origin/<rama por defecto>`, no desde el
+  `HEAD` local. `scaffold` no reutiliza un id que ya exista en el remoto o en otra
+  rama. Sin red o sin remoto, el orquestador avisa y solo sigue con el OK del humano.
+  **Al actualizar**: si el `main` local va por detrás, las ramas nuevas parten de
+  `origin/main`, y los ids nuevos pueden saltar números.
 - **Los gates L1 juzgan el árbol del fichero que se escribe, no el de la sesión**
   (SPEC-034, EPIC-FIX, ADR-022). Los hooks y el plugin L1 tomaban como raíz del
   proyecto un directorio de la sesión (el `cwd` del payload, `workspacePaths[0]` en
@@ -137,7 +178,20 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   formalmente a subagentes aislados y se generaliza la prosa de delegación en
   `core/roles/es/sdd-orquestador.md`.
 
-## [Sin publicar] — 0.5.0
+- **Los roles no escriben en la configuración de git del repositorio real** (SPEC-036,
+  EPIC-FIX). Un rol que ejecutaba pruebas con repos git temporales podía escribir la
+  identidad de git (`user.name`, `user.email`) en el `.git/config` del repositorio real,
+  el que comparten todos los worktrees: bastaba un `cd` fallido para que el
+  `git config` cayera allí, y cualquier commit de cualquier sesión saldría firmado con
+  esa identidad. Pasaba desde siempre, porque los roles no lo decían. Ahora la regla
+  está en los roles del implementador, del verificador y del orquestador: la identidad
+  de un commit de prueba va en el propio comando (`git -c user.name=… commit`), nunca
+  se escribe con `git config` en el repositorio real ni en la configuración global o de
+  sistema, la escritura en un repo temporal nombra el repo y el ámbito, y si pasa, el
+  rol lo deshace y lo dice. `npm run check` lo vigila. No hay nada que hacer en el
+  proyecto: basta con actualizar el plugin.
+
+## [0.5.0] — 2026-07-28
 
 ### Añadido
 

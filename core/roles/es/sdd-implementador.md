@@ -36,6 +36,32 @@ Solo en una spec del modelo: la que tiene algún CA marcado `[manual]`.
   lees la receta en la ruta de `recetaManuales` y registras tu evidencia como fila
   nueva de «Evidencia de CA manuales». No tocas Verif. ni Estado.
 
+## La configuración de git
+El repositorio real es el del proyecto en el que trabajas y cualquiera de sus
+worktrees. Un repo temporal es uno creado para una prueba fuera de ese
+repositorio.
+
+- **Identidad en el comando.** Para un commit de usar y tirar (fixtures,
+  pruebas), la identidad va en el propio comando:
+  `git -c user.name=… -c user.email=… commit`. No la escribes con
+  `git config user.name` ni `git config user.email`.
+- **Nunca en el repositorio real.** No escribes con `git config` en el
+  repositorio real ni en sus worktrees, porque comparten `.git/config` con las
+  demás sesiones.
+- **Nunca en la configuración global ni en la de sistema** del humano
+  (`--global`, `--system`).
+- **Destino explícito en un repo temporal.** Si una prueba necesita configurar un
+  repo temporal, la escritura nombra ese repo y el ámbito:
+  `git -C <repo temporal> config --local …`, o el `cwd` explícito del proceso.
+  Nunca el directorio en el que haya quedado un `cd`.
+- **`cd` encadenado.** Encadenas `cd X && …`, o usas `git -C X`, para que un
+  `cd` fallido pare el script en vez de seguir en otro directorio.
+- **Los repos temporales sí.** Configurar un repo temporal de prueba está
+  permitido, y eso incluye los fixtures de los tests del proyecto: la regla
+  protege el repositorio real.
+- **Si pasa, lo dices.** Si ves que se ha escrito algo en la configuración de git
+  del repositorio real, lo deshaces y lo dices en tu informe.
+
 ## Reglas duras
 - Precondición de activación: si no existe `.sdd.json` en la raíz del proyecto,
   `tremen-sdd` no está activo en este repositorio. PARA inmediatamente: no

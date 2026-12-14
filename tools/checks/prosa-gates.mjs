@@ -189,6 +189,40 @@ export function checkProsaImplementador(contenido) {
   return { ok: faltan.length === 0, faltan };
 }
 
+// SPEC-036 CA-1 y CA-2 (entrada 70 de mejoras-propuestas): los roles que ejecutan
+// pruebas, hacen commits o montan worktrees no escriben en la configuración de git
+// del repositorio real. Lista aparte: las de SPEC-006, SPEC-028 y SPEC-033 y sus
+// funciones no cambian (CA-2.4), así que sus negativos siguen nombrando solo su
+// concepto. La exige checkProsaGitConfig a los tres roles de ROLES_GIT_CONFIG.
+export const REGLAS_GIT_CONFIG = [
+  { id: 'git-identidad-en-el-comando', re: /la identidad va en el propio comando: git -c user\.name=\S* -c user\.email=\S* commit\. no la escribes con git config user\.name ni git config user\.email/,
+    que: 'que la identidad de un commit de usar y tirar va en el propio comando, git -c user.name=… -c user.email=… commit, y no con git config (CA-1.1)' },
+  { id: 'git-nunca-en-el-repo-real', re: /no escribes con git config en el repositorio real ni en sus worktrees, porque comparten \.git\/config con las demas sesiones/,
+    que: 'que no escribe con git config en el repositorio real ni en sus worktrees, que comparten .git/config (CA-1.2)' },
+  { id: 'git-nunca-global-ni-sistema', re: /nunca en la configuracion global ni en la de sistema del humano \(--global, --system\)/,
+    que: 'que nunca escribe en la configuración global ni en la de sistema del humano (CA-1.3)' },
+  { id: 'git-destino-explicito', re: /si una prueba necesita configurar un repo temporal, la escritura nombra ese repo y el ambito: git -c <repo temporal> config --local …, o el cwd explicito del proceso\. nunca el directorio en el que haya quedado un cd/,
+    que: 'que la escritura en un repo temporal nombra el repo y el ámbito (git -C <repo temporal> config --local o el cwd explícito), nunca el directorio de un cd (CA-1.4)' },
+  { id: 'git-cd-encadenado', re: /encadenas cd x && …, o usas git -c x, para que un cd fallido pare el script en vez de seguir en otro directorio/,
+    que: 'que encadena cd X && … o usa git -C X para que un cd fallido pare el script (CA-1.5)' },
+  { id: 'git-repos-temporales-si', re: /configurar un repo temporal de prueba esta permitido, y eso incluye los fixtures de los tests del proyecto: la regla protege el repositorio real/,
+    que: 'que configurar un repo temporal de prueba, incluidos los fixtures de los tests, está permitido (CA-1.6)' },
+  { id: 'git-si-pasa-lo-dice', re: /si ves que se ha escrito algo en la configuracion de git del repositorio real, lo deshaces y lo dices en tu informe/,
+    que: 'que si ve algo escrito en la configuración de git del repositorio real lo deshace y lo dice en su informe (CA-1.7)' },
+];
+
+export function checkProsaGitConfig(contenido) {
+  const t = norm(contenido);
+  const faltan = REGLAS_GIT_CONFIG.filter((r) => !r.re.test(t));
+  return { ok: faltan.length === 0, faltan };
+}
+
+export const ROLES_GIT_CONFIG = [
+  { rol: 'sdd-implementador', doc: DOC_IMPLEMENTADOR },
+  { rol: 'sdd-verificador', doc: DOC_VERIFICADOR },
+  { rol: 'sdd-orquestador', doc: DOC_ORQUESTADOR },
+];
+
 // Roles de core/roles/es/ que miran los checks de prosa (CA-9.1: el éxito los nombra).
 export const ROLES_PROSA = [
   { rol: 'sdd-documentalista', doc: DOC_DOCUMENTALISTA, check: checkProsaGates },
@@ -338,6 +372,17 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
       process.exit(1);
     }
   }
+  // SPEC-036 CA-2: la regla de la configuración de git, en los tres roles.
+  let okGit = true;
+  for (const { rol, doc } of ROLES_GIT_CONFIG) {
+    const { ok, faltan } = checkProsaGitConfig(fs.readFileSync(path.join(raiz, doc), 'utf8'));
+    if (!ok) {
+      okGit = false;
+      console.error(`[prosa-gates] FALLA: la prosa de ${rol} (${doc}) no contiene la regla de la configuración de git (SPEC-036):\n`
+        + faltan.map((r) => ` - falta ${r.que} [${r.id}]`).join('\n'));
+    }
+  }
+  if (!okGit) process.exit(1);
   const { ok: okSdd, infractores } = checkPrecondicionSdd(raiz);
   if (!okSdd) {
     console.error('[prosa-gates] FALLA: guarda de precondicion .sdd.json no respetada:\n'
@@ -351,7 +396,9 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
     process.exit(1);
   }
   console.log('[prosa-gates] OK: sdd-documentalista prohíbe explícitamente cerrar/proponer cerrar épicas; sdd-orquestador sincroniza con el remoto antes de trabajar; '
-    + 'sdd-orquestador, sdd-verificador y sdd-implementador dicen el modelo de CA manual; guarda .sdd.json verificada; '
+    + 'sdd-orquestador, sdd-verificador y sdd-implementador dicen el modelo de CA manual; '
+    + `${ROLES_GIT_CONFIG.map((r) => r.rol).join(', ')} dicen la regla de la configuración de git (no escriben en la del repositorio real); `
+    + 'guarda .sdd.json verificada; '
     + `plantillas del ledger con sus marcas de sección (${idiomas.join(', ')}). `
     + `Roles mirados en core/roles/es/: ${ROLES_PROSA.map((r) => r.rol).join(', ')}.`);
 }
