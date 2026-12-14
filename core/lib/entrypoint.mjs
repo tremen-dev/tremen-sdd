@@ -48,6 +48,16 @@ export function buscarRaizSdd(desde = process.cwd()) {
   }
 }
 
+// SPEC-034 CA-1 (ADR-022 §1–§2): raíz SDD del FICHERO que juzga un gate L1, no
+// la de la sesión. Es buscarRaizSdd aplicada al directorio del fichero (sube
+// buscando .sdd.json y corta en .git, que en un worktree es un fichero en su
+// raíz); los directorios que aún no existen se atraviesan. `base` (el directorio
+// de la sesión) solo sirve para hacer absoluta una ruta relativa. Sin raíz, null:
+// el fichero no es de un proyecto tremen-sdd (ADR-022 §3). No lanza procesos.
+export function raizSddDelFichero(fichero, base = process.cwd()) {
+  return buscarRaizSdd(path.dirname(path.resolve(base, fichero)));
+}
+
 // SPEC-024 CA-5 (ADR-015 §3.1): Barrera fail-closed. Exige que el proyecto
 // objetivo tenga .sdd.json. Si no, lanza un Error que sugiere /sdd-init.
 export function exigirProyectoSdd(desde = process.cwd()) {
