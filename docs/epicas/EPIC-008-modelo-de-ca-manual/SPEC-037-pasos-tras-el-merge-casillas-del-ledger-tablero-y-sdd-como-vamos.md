@@ -209,7 +209,8 @@ Convenciones de los tests:
      La spec no cambia, byte a byte.
   2. La comprobación de firmantes y de aprobación humana va antes, como hoy. Las demás
      guardas de `hecho` (SPEC-030 CA-4, SPEC-032 CA-1, CA-2 y CA-5) siguen igual.
-  3. La guarda solo mira el `hecho` de specs.
+  3. La guarda solo mira el `hecho` de specs, y aplica siempre, traiga o no el ledger la
+     sección (caso (c); Decisiones del gate, 1).
 
 ### CA-5 — El tablero marca la spec y lista los pasos en orden
 - **Given**: un árbol `docs/` temporal con una épica y estas specs:
@@ -231,7 +232,8 @@ Convenciones de los tests:
   4. Sin pasos abiertos no hay sección. La salida de un árbol sin specs del modelo es
      idéntica, byte a byte, a la de antes del cambio: el caso del tablero de
      `tools/tests/golden/es.json` no cambia. El árbol real no tiene specs del modelo.
-  5. El Resumen sigue contando specs por estado. La marca no es un estado.
+  5. El Resumen sigue contando specs por estado y no cuenta las que están en `hecho` con
+     pasos abiertos: la marca no es un estado (Decisiones del gate, 3).
   6. Con `--stdout`, `tablero.mjs` escribe en la salida estándar lo mismo que
      `renderBoard` y no escribe `docs/tablero.md`, que queda igual byte a byte. Sin
      `.sdd.json`, la barrera actúa igual que sin `--stdout` (SPEC-024).
@@ -342,8 +344,8 @@ Aparcado a propósito, no por descuido:
 - **El aviso de `valida.mjs` por pasos condicionales** (entrada 94). Detectar «si está a
   mano» en el texto de un CA es una heurística de idioma. En `valida.mjs` daría falsos
   positivos que bloquean el pre-commit, y habría que traducirla a cada idioma. La regla
-  queda en la prosa del arquitecto (CA-6.4) y en la plantilla. Ver Notas para el gate
-  humano, P-2.
+  queda en la prosa del arquitecto (CA-6.4) y en la plantilla. Lo decidió el humano el
+  2026-12-14 (Decisiones del gate, 2).
 - **El estado de épica «hecha, midiendo»** y el campo `medir-hasta:` (parte de la 77):
   aparcados en el roadmap (triage del 2026-12-14).
 - **Dependencias entre pasos de specs distintas** (la 18 las menciona): `depende-de` es
@@ -373,18 +375,18 @@ Aparcado a propósito, no por descuido:
   aprobar e implementar sin esperar a esa discusión. Las dos dependen de ADR-023, y
   SPEC-038 depende además de esta (las casillas y la lista).
 
-### Preguntas abiertas
+## Decisiones del gate
 
-- **P-1. ¿La guarda de casillas aplica siempre, o solo si el ledger trae la sección?**
-  Con «siempre» (lo que dice CA-4), una spec en curso con la plantilla anterior necesita
-  que su verificador añada la sección. Con «solo si la trae», nada cambia para ella, pero
-  borrar la sección esquiva la guarda (aunque el tablero seguiría mostrando los pasos).
-  **Recomiendo «siempre»**: el coste es una sección, y el mensaje de la guarda dice qué
-  añadir.
-- **P-2. ¿Aviso de `valida.mjs` por pasos condicionales (entrada 94)?** Recomiendo **no**,
-  por lo dicho en Fuera de alcance. Si se quiere, la alternativa barata es un aviso que no
-  cambie el código de salida, con una lista cerrada de frases del catálogo de `es`. Pero
-  `valida.mjs` hoy no tiene avisos, así que habría que inventar el canal.
-- **P-3. ¿El Resumen del tablero cuenta las specs «hecho con pasos abiertos»?** CA-5.5
-  lo deja como está, porque la marca no es un estado y la lista ya da el detalle.
-  **Recomiendo dejarlo así.** Si se quiere la cifra, sería una línea más en el Resumen.
+El humano (Alberto Fojo) respondió el 2026-12-14 a las preguntas del arquitecto y aceptó
+las tres recomendaciones. Quedan cerradas así; no hay preguntas abiertas. La spec sigue
+en `borrador` hasta que se registre su aprobación.
+
+1. **La guarda de casillas aplica siempre** (CA-4), también si el ledger no trae la
+   sección. Una spec del modelo en curso con la plantilla anterior necesita que su
+   verificador añada la sección antes de cerrar. El mensaje de la guarda dice qué añadir.
+   Descartada: aplicarla solo si el ledger trae la sección, porque borrarla la esquivaría.
+2. **Sin aviso de `valida.mjs` por pasos condicionales** (entrada 94). La regla queda en
+   la prosa del arquitecto (CA-6.4) y en la plantilla de spec (CA-6.5). Ver Fuera de
+   alcance.
+3. **El Resumen del tablero no cuenta las specs «hecho con pasos abiertos»** (CA-5.5).
+   La marca no es un estado, y la lista de pasos ya da el detalle.

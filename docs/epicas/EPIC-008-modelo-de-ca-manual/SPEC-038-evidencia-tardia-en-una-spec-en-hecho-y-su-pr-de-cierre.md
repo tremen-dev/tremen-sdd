@@ -85,6 +85,7 @@ Convenciones de los tests:
   | (o) | (a), invocado con `--desde <SHA>` | no admisible: `--desde` no aplica a una spec en `hecho` |
   | (p) | (a), con `.sdd.json` ilegible | no admisible (ADR-017) |
   | (q) | la spec en `en-progreso`, o una spec que no es del modelo | no admisible: dice que hace falta `en-revision` o `hecho`, y spec del modelo |
+  | (r) | (a), y en el ledger de trabajo `CA-4` pasa a `n-a`, sin ninguna fila de evidencia, y su casilla a `[x]` | admisible: lista `CA-3` y `CA-4` |
 
   Cada variante se prueba por separado.
 - **When**: se ejecuta `node core/scripts/ronda-acotada.mjs <ruta de la spec>
@@ -95,6 +96,8 @@ Convenciones de los tests:
      abiertos en P, cada uno con sus filas de evidencia nuevas. En los no admisibles sale
      con código distinto de 0 y lista **todos** los motivos.
   2. No hay frontera de diff: (a) es admisible aunque M cambie `core/lib/x.mjs`.
+     Un paso abierto en P puede pasar a `n-a` sin evidencia (caso (r)). Que lo respalde
+     la decisión de una persona no lo comprueba el script: es del verificador (CA-3.4).
   3. P se busca en la historia del ledger alcanzable desde `HEAD`, como dice ADR-023
      §3.2. Sirve con merge y con squash ((a) y (m)).
   4. El formato de cada fila nueva lo da `erroresEvidencia` del lector, con el mismo texto
@@ -152,6 +155,11 @@ Convenciones de los tests:
      cabecera con `tardia` y `commit` el SHA de `HEAD`. Es GREEN si ya no queda ningún
      paso abierto, PARCIAL si quedan sin ningún hallazgo, y RED si rechazas alguna
      evidencia. Ninguna transiciona.
+  4. **Descartar un paso solo por decisión de una persona.** Pasas a `n-a` un paso que no
+     se va a hacer (por ejemplo, un paso opcional sin los medios a mano) solo si
+     transcribes la decisión de una persona, con su nombre y la fecha, en el resumen del
+     veredicto. Igual que una salvedad (RN-12), no lo decides tú. Su casilla pasa a `[x]`,
+     y el paso no necesita evidencia.
 
 ### CA-4 — La prosa del orquestador: el cierre en su PR y lo que llega después
 - **Given**: `core/roles/es/sdd-orquestador.md` tras el cambio.
@@ -167,7 +175,7 @@ Convenciones de los tests:
   3. **Lo que llega después, por una rama fija.** La evidencia de un paso tras el merge, su
      ronda tardía y el tablero regenerado entran por un PR solo de documentos. La rama es
      `docs/tras-merge-SPEC-NNN`, o `docs/tras-merge-EPIC-NNN` para varias specs de una
-     épica, con un commit por spec. Se crea desde `origin/<rama por defecto>` («Sincronizar
+     épica, con un commit por spec: valen las dos. Se crea desde `origin/<rama por defecto>` («Sincronizar
      con el remoto»). En ella:
      - registras la evidencia de lo que ejecutó el humano, como en «CA manuales», punto 3,
        con Commit = el SHA de la rama por defecto sobre el que se ejecutó;
@@ -225,7 +233,6 @@ Aparcado a propósito, no por descuido:
   la lista de pasos.
 - **Un modo de cierre con un modelo barato** (entrada 91): el modelo de cada subagente
   no lo fija el método (entrada 20). La ronda tardía ya es corta.
-- **Descartar un paso que no se va a hacer**: ver Notas para el gate humano, P-1.
 - **Roles en gl y ca**: no existen. SPEC-026 está `aprobada` y sin empezar, así que hoy no
   obliga a nada. Cuando entre, `tardia` es un identificador más.
 
@@ -245,15 +252,17 @@ Aparcado a propósito, no por descuido:
     séptimo CLI, y la barrera de SPEC-033 CA-5 no cambia.
 - **Por qué se parte de SPEC-037**: ver las notas del gate de SPEC-037.
 
-### Preguntas abiertas
+## Decisiones del gate
 
-- **P-1. ¿Cómo se descarta un paso que no se va a hacer?** Por ejemplo, un paso opcional
-  (entrada 94) para el que no hay app anterior a mano. Sin forma de descartarlo, la spec
-  queda marcada para siempre. **Recomiendo**: el verificador lo pasa a `n-a` en una ronda
-  tardía solo si transcribe la decisión de una persona, con nombre y fecha en el resumen
-  del veredicto, igual que una salvedad (RN-12). Su casilla pasa a `[x]`. Si se acepta,
-  entra como concepto 4 de CA-3 y como un caso más de CA-1, en el que la fila de un paso
-  pasa a `n-a` sin evidencia.
-- **P-2. ¿Una rama por spec o por épica?** CA-4.3 admite las dos. **Recomiendo** dejar
-  las dos. La de épica casa con un mandato por épica (entrada 92), y la ronda tardía de
-  cada spec solo mira su propio ledger.
+El humano (Alberto Fojo) respondió el 2026-12-14 a las preguntas del arquitecto y aceptó
+las dos recomendaciones. Quedan cerradas así; no hay preguntas abiertas. La spec sigue
+en `borrador` hasta que se registre su aprobación.
+
+1. **Un paso que no se va a hacer se descarta con `n-a`** en una ronda tardía, solo si el
+   verificador transcribe la decisión de una persona, con su nombre y la fecha, en el
+   resumen del veredicto, igual que una salvedad (RN-12). Su casilla pasa a `[x]` y no
+   necesita evidencia. Entra en CA-1 (caso (r) y CA-1.2) y en CA-3.4, y en ADR-023 §3.
+2. **Se admiten las dos ramas de cierre** (CA-4.3): `docs/tras-merge-SPEC-NNN` por spec y
+   `docs/tras-merge-EPIC-NNN` por épica, con un commit por spec. La de épica casa con un
+   mandato por épica (entrada 92), y la ronda tardía de cada spec solo mira su propio
+   ledger.

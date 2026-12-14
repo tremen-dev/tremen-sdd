@@ -9,7 +9,15 @@ historial:
 
 - Deciders: propone sdd-arquitecto el 2026-12-14, por encargo de EPIC-008 (CE-6 y las
   entradas 75, 77, 85, 92 y 94 que la triage del 2026-12-14 sumó a su alcance). Lo
-  aprueba el humano en el gate de SPEC-037. Falta que el humano lo apruebe.
+  aprueba el humano en el gate de SPEC-037. Falta que el humano lo apruebe. El 2026-12-14
+  Alberto Fojo respondió a las cinco preguntas del arquitecto en los gates de SPEC-037 y
+  SPEC-038 y aceptó las cinco recomendaciones:
+  - la guarda de casillas aplica siempre, traiga o no el ledger la sección (§2);
+  - no hay aviso de `valida.mjs` para los pasos condicionales (Alternativas);
+  - el Resumen del tablero no cuenta las specs «hecho con pasos abiertos» (§1);
+  - un paso se descarta con `n-a` en una ronda tardía, transcribiendo la decisión de una
+    persona (§3);
+  - se admiten las dos ramas de cierre, por spec y por épica (§4).
 - Specs relacionadas:
   - **SPEC-037** (EPIC-008): el paso tras el merge, la sección de casillas, la guarda de
     `hecho`, el tablero y `sdd-como-vamos` (§1, §2, §5).
@@ -82,7 +90,9 @@ se pinta igual que hoy. El tablero pinta la marca en la fila de la spec y añade
 **lista ordenada** de los pasos abiertos de todas las specs en `hecho`. El orden: un paso va
 siempre detrás de los pasos abiertos de los que depende (`depende-de`); después, por
 fecha efectiva (§2), por id de spec y por el orden del CA en la spec. `sdd-como-vamos`
-lee esa misma lista, sin escribir el tablero.
+lee esa misma lista, sin escribir el tablero. El Resumen del tablero sigue contando
+specs por estado y no cuenta las que están en `hecho` con pasos abiertos: la marca no es
+un estado, y la lista ya da el detalle.
 
 ### 2. La sección «Pendiente del humano tras el merge» y sus casillas
 
@@ -127,7 +137,9 @@ Reglas de coherencia, en una spec del modelo:
   ocurre el suceso que empieza la espera. Es un dato de calendario, no un juicio.
 
 **La guarda.** `estado.mjs` niega `hecho` a una spec del modelo si algún paso abierto no
-tiene su casilla `[ ]`, o si alguna casilla incumple las reglas de coherencia. Completa la
+tiene su casilla `[ ]`, o si alguna casilla incumple las reglas de coherencia. Aplica
+siempre, también cuando el ledger no trae la sección: entonces faltan todas las casillas
+y la guarda las nombra. Completa la
 guarda de ADR-020 §5 con el mismo criterio: la prosa del rol no detiene a un agente, la
 máquina de estados sí (RN-07).
 
@@ -168,6 +180,10 @@ El verificador, si la ronda es admisible:
   suite;
 - pasa a `✅` (con los calificadores de ADR-020 §4) solo los que tienen evidencia
   observable, y marca sus casillas `[x]`;
+- pasa a `n-a` un paso que no se va a hacer (por ejemplo, un paso opcional sin los medios
+  a mano) solo si transcribe la decisión de una persona, con su nombre y la fecha, en el
+  resumen del veredicto. Es el mismo nivel que una salvedad (RN-12): el verificador no lo
+  decide por su cuenta. Su casilla pasa a `[x]`, y el paso no necesita evidencia;
 - escribe arriba la cabecera del veredicto con el token `` `tardia` `` y
   `` `commit <SHA de HEAD>` ``. Usa GREEN si ya no queda ningún paso abierto, PARCIAL si
   quedan pasos abiertos sin ningún hallazgo, y RED si rechaza alguna evidencia (el CA
@@ -265,6 +281,14 @@ ADR-020 §7, sin cambios; `hecho`, la tardía. `--desde` no aplica a la tardía.
   siendo del verificador, y la ronda tardía lo abarata.
 - **Un PR de cierre único por épica, obligatorio** (como proponía la entrada 92).
   Rechazada como única forma: obliga a esperar a todas las specs de la épica. Se admite
-  como opción (`docs/tras-merge-EPIC-NNN`).
+  como opción (`docs/tras-merge-EPIC-NNN`), junto a la rama por spec; las dos valen
+  (decisión del humano, 2026-12-14).
+- **Un aviso de `valida.mjs` por pasos condicionales dentro de un CA** (entrada 94).
+  Rechazada: detectar «si está a mano» es una heurística de idioma, daría falsos positivos
+  que bloquean el pre-commit y habría que traducirla a cada idioma, y `valida.mjs` no
+  tiene canal de avisos. La regla queda en la prosa del arquitecto y en la plantilla de
+  spec (decisión del humano, 2026-12-14).
+- **Contar en el Resumen del tablero las specs «hecho con pasos abiertos».** Rechazada:
+  la marca no es un estado (decisión del humano, 2026-12-14).
 
 <!-- REGLA: un ADR aceptado es INMUTABLE. Para cambiar la decisión, escribe otro ADR que lo supersede (estado del viejo -> bloqueada + nota "superseded por ADR-NNN"). -->
