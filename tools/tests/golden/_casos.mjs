@@ -247,20 +247,24 @@ export async function ejecutaCasos({ coreDir, dist, sddJson }) {
   return r;
 }
 
-// SPEC-025 CA-3/CA-5(i) y CA-6(e): el CLI de cada uno de los cinco scripts del
-// núcleo lanzado en un directorio sin .sdd.json (ni .git en el temporal) se para
-// en la barrera de ADR-015. Devuelve { caso: salida }.
+// SPEC-025 CA-3/CA-5(i) y CA-6(e): el CLI de cada script del núcleo lanzado en un
+// directorio sin .sdd.json (ni .git en el temporal) se para en la barrera de
+// ADR-015. SPEC-033 CA-5 añade ronda-acotada.mjs. SCRIPTS_BARRERA es la lista de
+// scripts que recorre (la usa el test de cobertura de CA-5.4).
+const CASOS_BARRERA = [
+  ['barrera.estado', 'estado.mjs', ['docs/epicas/EPIC-001-x/SPEC-001-alta.md', 'aprobada', '--por', 'Alberto']],
+  ['barrera.valida', 'valida.mjs', ['--dir', 'docs']],
+  ['barrera.tablero', 'tablero.mjs', ['--dir', 'docs']],
+  ['barrera.scaffold', 'scaffold.mjs', ['spec', 'X', '--epica', 'EPIC-001', '--dir', 'docs']],
+  ['barrera.informe-qa', 'informe-qa.mjs', ['docs/epicas/EPIC-001-x/SPEC-001-alta.ledger.md']],
+  ['barrera.ronda-acotada', 'ronda-acotada.mjs', ['docs/epicas/EPIC-001-x/SPEC-001-alta.md']],
+];
+export const SCRIPTS_BARRERA = Object.freeze(CASOS_BARRERA.map(([, script]) => script));
+
 export function ejecutaBarrera({ coreDir }) {
   const r = {};
   const S = (n) => path.join(coreDir, 'scripts', n);
-  const CASOS = [
-    ['barrera.estado', 'estado.mjs', ['docs/epicas/EPIC-001-x/SPEC-001-alta.md', 'aprobada', '--por', 'Alberto']],
-    ['barrera.valida', 'valida.mjs', ['--dir', 'docs']],
-    ['barrera.tablero', 'tablero.mjs', ['--dir', 'docs']],
-    ['barrera.scaffold', 'scaffold.mjs', ['spec', 'X', '--epica', 'EPIC-001', '--dir', 'docs']],
-    ['barrera.informe-qa', 'informe-qa.mjs', ['docs/epicas/EPIC-001-x/SPEC-001-alta.ledger.md']],
-  ];
-  for (const [caso, script, args] of CASOS) {
+  for (const [caso, script, args] of CASOS_BARRERA) {
     const dir = nuevoProyecto(null);
     escribe(dir, 'docs/epicas/EPIC-001-x/SPEC-001-alta.md', spec({ estado: 'borrador' }));
     escribe(dir, 'docs/epicas/EPIC-001-x/SPEC-001-alta.ledger.md', '---\nid: SPEC-001\ntipo: ledger\n---\n# L\n');

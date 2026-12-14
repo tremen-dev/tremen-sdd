@@ -34,7 +34,7 @@ for (const [variante, sddJson] of Object.entries(VARIANTES)) {
   });
 }
 
-test('CA-3/CA-6(e): sin .sdd.json, los cinco CLI se paran en la barrera con el texto del código base', () => {
+test('CA-3/CA-6(e): sin .sdd.json, los CLI del núcleo se paran en la barrera con el texto del código base', () => {
   const r = ejecutaBarrera({ coreDir: CORE });
   assert.deepEqual(Object.keys(r).sort(), Object.keys(GOLDEN_BARRERA).sort());
   for (const [caso, esperado] of Object.entries(GOLDEN_BARRERA)) assert.equal(r[caso], esperado, caso);
