@@ -69,7 +69,8 @@ que **NO** hace, y sigue siendo trabajo de la spec #2:
 
 - recorrer `docs/fundacion/**` por **autodescubrimiento** (ADR-011 §1);
 - la tabla de **extras declarados** que mete `README.md` en el ámbito (§3);
-- los **mensajes** que nombran fichero, enunciado y clase (RN-12);
+- los **mensajes** que nombran fichero, enunciado y clase (anexo A de SPEC-018; RN-13
+  remite esa automatización a CE-2 de EPIC-005);
 - **declarar a quién ha mirado** en el mensaje de éxito (§6);
 - el **cableado** en `tools/check.mjs` y en CI;
 - ser robusto sobre Markdown arbitrario — el oráculo solo se ejerce sobre estos

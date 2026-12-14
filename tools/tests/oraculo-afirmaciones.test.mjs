@@ -44,7 +44,7 @@ test('F-V-1: los casos VERDES sobreviven al check ENTERO, no solo a su mecanismo
   // El finding literal: `numero-en-identificador-verde` citaba RN-08 / ADR-011 /
   // SPEC-017 ausentes de su propio árbol, y `M3-marca-volatil-verde` —el ejemplar
   // de «así se dice bien en forma R»— citaba SPEC-002, también ausente. Un verde
-  // que solo pasa su propio mecanismo enseña que la reformulación que RN-12
+  // que solo pasa su propio mecanismo enseña que la reformulación que RN-13
   // recomienda no pasaría el check.
   for (const { caso, derivado } of evaluaTodos()) {
     if (caso.veredicto !== 'verde') continue;
