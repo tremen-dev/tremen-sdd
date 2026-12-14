@@ -126,6 +126,19 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   formalmente a subagentes aislados y se generaliza la prosa de delegación en
   `core/roles/es/sdd-orquestador.md`.
 
+- **Los roles no escriben en la configuración de git del repositorio real** (SPEC-036,
+  EPIC-FIX). Un rol que ejecutaba pruebas con repos git temporales podía escribir la
+  identidad de git (`user.name`, `user.email`) en el `.git/config` del repositorio real,
+  el que comparten todos los worktrees: bastaba un `cd` fallido para que el
+  `git config` cayera allí, y cualquier commit de cualquier sesión saldría firmado con
+  esa identidad. Pasaba desde siempre, porque los roles no lo decían. Ahora la regla
+  está en los roles del implementador, del verificador y del orquestador: la identidad
+  de un commit de prueba va en el propio comando (`git -c user.name=… commit`), nunca
+  se escribe con `git config` en el repositorio real ni en la configuración global o de
+  sistema, la escritura en un repo temporal nombra el repo y el ámbito, y si pasa, el
+  rol lo deshace y lo dice. `npm run check` lo vigila. No hay nada que hacer en el
+  proyecto: basta con actualizar el plugin.
+
 ## [Sin publicar] — 0.5.0
 
 ### Añadido
