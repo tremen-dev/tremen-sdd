@@ -20,6 +20,11 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
     `docs/arquitectura.md` documentan la instalación.
   - Los otros harnesses no cambian. El despacho de subagentes con contexto aislado
     llegó después, con SPEC-023 (ver «Corregido»).
+  - **Antigravity todavía no viaja en el artefacto publicado.** `tools/publica.mjs`
+    solo empaqueta claude-code, kimi-code y opencode, así que la rama `release` y el
+    tag `v0.6.0` no lo incluyen. Hoy se instala construyéndolo desde la fuente
+    (`npm run build:antigravity`). Llegará en el artefacto con una versión
+    posterior.
 - **Ficha de CA manual** (SPEC-030, EPIC-008, ADR-020 §1–§5). Un CA puede llevar la
   marca `[manual]` con su ficha: quién lo ejecuta, qué necesita del humano, cómo se
   comprueba y si bloquea el cierre. `valida.mjs` comprueba el formato, y

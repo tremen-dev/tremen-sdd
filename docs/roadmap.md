@@ -97,12 +97,18 @@ tipo: roadmap
     - 41 y 52: `estado.mjs` acepta `SPEC-NNN` y tiene `--help`. La 41 volvió a
       fallar el 2026-11-24 y el 2026-12-04, y sigue igual en el fuente.
     - 87: regla del implementador ante un test intermitente ajeno a la spec.
-  - **Publicar 0.6.0**: las entradas 47 y 49 (los roles se disparan en
-    proyectos sin `.sdd.json`) ya están resueltas en el fuente por SPEC-024,
-    pero el runtime 0.5.0 instalado sigue con el fallback a `es`. Tampoco llegan
-    a los proyectos SPEC-029, SPEC-031, SPEC-032 ni SPEC-033 hasta publicar.
-    Los proyectos usuarios siguen reportando contra 0.5.0 cosas ya resueltas
-    en el fuente (la 91, por ejemplo).
+  - **Publicar 0.6.0** (2026-12-14): sale con SPEC-024 a SPEC-036. **Antigravity
+    no viaja en el artefacto**: `tools/publica.mjs` (`HARNESSES`) solo empaqueta
+    claude-code, kimi-code y opencode, porque EPIC-006 no tocó la publicación. El
+    humano decidió publicar igualmente y decirlo en el CHANGELOG. Va a EPIC-FIX
+    como spec propia para la siguiente versión. Hay que tocar `publica.mjs`, sus
+    tests y el README generado. `docs/arquitectura.md` ya dice que la rama
+    publicada lo contiene, y hoy no es cierto.
+  - **Tests de CHANGELOG atados a la primera sección** (EPIC-MANT): los de
+    SPEC-034, SPEC-035 y SPEC-036 exigen que su entrada esté en la primera
+    sección del fichero. Fallarán en cuanto se abra la sección sin publicar de la
+    siguiente versión. Hay que llevarlos a «la sección que contiene la entrada»,
+    como hace el de SPEC-029.
   - La entrada más repetida (13, numeración entre ramas, 6 veces) la cubrió
     SPEC-028 (EPIC-FIX, ADR-018), en `hecho` y fusionada en `main` (PR #30),
     junto a SPEC-027 y SPEC-029 de la misma ola (PR #29 y #31).
