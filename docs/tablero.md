@@ -67,6 +67,8 @@ Actualizado: 2026-12-14
 | SPEC-030 — ficha-de-ca-manual-formato-validacion-y-cierre-que-la-respeta | hecho | 2026-11-26 (sdd-verificador) |
 | SPEC-032 — evidencia-de-ca-manuales-y-ronda-acotada | hecho | 2026-11-26 (sdd-verificador) |
 | SPEC-033 — roles-del-orquestador-y-del-verificador-en-el-modelo-de-ca-manual | hecho | 2026-12-14 (sdd-verificador) |
+| SPEC-037 — pasos-tras-el-merge-casillas-del-ledger-tablero-y-sdd-como-vamos | aprobada | 2026-12-14 (Alberto Fojo) |
+| SPEC-038 — evidencia-tardia-en-una-spec-en-hecho-y-su-pr-de-cierre | aprobada | 2026-12-14 (Alberto Fojo) |
 
 ## EPIC-009 — trabajo-en-paralelo-e-integracion (borrador)
 
@@ -135,9 +137,10 @@ Actualizado: 2026-12-14
 | ADR-020 | aprobada | modelo-de-ca-manual-ficha-por-ca-marcas-de-la-matriz-y-veredicto-parcial | 2026-11-26 (Alberto Fojo) |
 | ADR-021 | aprobada | guarda-del-registro-externo-de-manuales-ca-manual-bloqueante-sin-cerrar | 2026-11-26 (Alberto Fojo) |
 | ADR-022 | aprobada | la-raiz-de-los-gates-l1-es-la-del-fichero-tocado | 2026-12-14 (Alberto Fojo) |
+| ADR-023 | aprobada | pasos-tras-el-merge-marca-derivada-del-ledger-casillas-y-ronda-tardia | 2026-12-14 (Alberto Fojo) |
 
 ## Resumen
 
 - hecho: 34
 - bloqueada: 1
-- aprobada: 1
+- aprobada: 3

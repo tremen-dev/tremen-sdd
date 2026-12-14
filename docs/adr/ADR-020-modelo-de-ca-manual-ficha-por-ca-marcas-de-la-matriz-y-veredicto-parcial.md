@@ -26,6 +26,12 @@ aprobada-por: Alberto Fojo
   Construye sobre ADR-006 (anatomía de un gate: rol frente a persona), ADR-009 (el
   verificador no escribe fuentes, sí el ledger) y ADR-019 (todo campo nuevo de
   `.sdd.json` entra en su esquema en el mismo cambio). **No supersede** ningún ADR.
+- **Sustituido parcialmente** (nota recíproca; el resto de este ADR sigue vigente):
+  - §8, solo en la frase «El paso de `⏳` a `✅` lo da siempre el verificador, en una
+    pasada completa o en una ronda acotada (§7)»: **ADR-023** §3 (2026-12-14) añade la
+    ronda tardía, solo para una spec en `hecho`;
+  - §9, solo en la frase de la guarda de `registroManuales`: **ADR-021** (2026-11-26)
+    la sustituye por «CA manual bloqueante sin cerrar».
 
 ## Contexto
 
