@@ -10,7 +10,7 @@ import { mensajesNucleo } from '../lib/mensajes.mjs';
 import { leerSddJson } from '../lib/sdd-json.mjs';
 import { mensajeSddJsonIlegible } from '../lib/sdd-json-mensaje.mjs';
 import {
-  leerCAs, esSpecDelModelo, erroresFicha, erroresMarcas, erroresEvidencia, faltaEvidencia, erroresVeredicto, leerLedger, rutaLedger,
+  leerCAs, esSpecDelModelo, erroresFicha, erroresMarcas, erroresEvidencia, faltaEvidencia, erroresVeredicto, erroresCasillas, leerLedger, rutaLedger,
 } from '../lib/ca-manual.mjs';
 
 const ID_RE = /^(EPIC|SPEC|TASK|ADR)-(\d{3}|FIX|INFRA|MANT|MEJORA)/;
@@ -81,6 +81,9 @@ function erroresModeloCaManual(ruta, docsDir, t) {
     for (const f of faltaEvidencia(cas, enLedger)) errores.push(t('valida.evidencia.falta', { rel: relLedger, ca: f.ca, entorno: f.entorno }));
     // SPEC-033 CA-2: la cabecera de cada PARCIAL lleva el commit verificado.
     for (const e of erroresVeredicto(enLedger)) errores.push(t(`valida.${e.codigo}`, { rel: relLedger, linea: e.linea, ...e.vars }));
+    // SPEC-037 CA-3 (ADR-023 §2): la coherencia de las casillas. Que cada paso
+    // abierto tenga la suya no es de aquí: es la guarda de la transición a hecho.
+    for (const e of erroresCasillas(cas, enLedger)) errores.push(t(`valida.${e.codigo}`, { rel: relLedger, linea: e.linea, ca: e.ca, ...e.vars }));
   }
   return errores;
 }
