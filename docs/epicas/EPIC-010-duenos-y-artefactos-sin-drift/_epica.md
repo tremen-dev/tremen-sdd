@@ -102,6 +102,23 @@ ella.
   - 35 y 63: hallazgos fuera de alcance y decisiones sin spec natural abierta.
   - 3 y 67: motivo de bloqueo y entrega con un CA pendiente del dueño.
   - Las recurrencias de la 68 que caen aquí (32 y 60).
+  - Añadidas en la triage del 2026-12-14:
+    - 72: las acciones externas que necesita la verificación (push antes del
+      GREEN, PR en borrador, ramas e issues de prueba) se declaran en la spec y
+      se aprueban en el gate, con limpieza anotada en el ledger. Va con la 17 y
+      la 21.
+    - 80: la aprobación por delegación tiene herramienta y formato fijo
+      (`estado.mjs` y `valida.mjs`).
+    - 81: una marca estándar para la decisión tomada en nombre del humano, que
+      se pueda listar luego.
+    - 86: una tabla de efectos externos en el ledger, escrita por quien actúa
+      (amplía la 19, que va a EPIC-011).
+    - 93: la descripción del PR enlaza al ledger para el estado de los CA, en
+      vez de copiarlo y que se quede viejo.
+    - Recurrencias de las sesiones de diciembre (79, 89 y 97): 17 y 59 (mandato
+      ampliado a mitad de sesión, solo en el chat), 61 (cuatro enmiendas tras
+      aprobar), 63 y 67 (decisiones del implementador tomadas por delegación),
+      5 (traspaso tras compactar) y 45 y 60 (trailers).
 - Fuera (aparcado a propósito, no por descuido):
   - **Quién ejecuta un CA manual y quién registra su evidencia**: es de
     EPIC-008.

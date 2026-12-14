@@ -70,6 +70,20 @@ Sigue en "Después" porque EPIC-008 cuesta más por incidente.
     tres specs apiladas en ramas encadenadas que decían «rama desde `main`»).
   - 36: fijar el lugar de trabajo antes de lanzar al arquitecto.
   - 43: solapes con decisiones aprobadas en paralelo.
+  - Añadidas en la triage del 2026-12-14:
+    - 73: cada push a un PR repite toda la CI. Los roles no empujan el ledger
+      por su cuenta y el orquestador empuja una vez, al final.
+    - 78: el orquestador no lanza al verificador mientras las ejecuciones
+      externas que necesita siguen corriendo (el contrario de la 24).
+    - 90: dónde van los worktrees, con nombre corto, base `origin/main` y
+      borrado al fusionar (va con la 36).
+    - 95: un cerrojo con nombre para un recurso compartido (un teléfono, una
+      suite). Es la 16 con una solución concreta y sirve para CE-2.
+    - 88: cambiar el título de una spec tras una enmienda sin mover ficheros
+      (la 8, en CE-4).
+    - Recurrencias de las sesiones de diciembre (79, 89 y 97): 14 (tablero en
+      conflicto, y comprobar `mergeable` al abrir el PR), 15 (PR apilados y
+      cambio de base), 16 y 38 (suites que se tumban) y 24.
 - Fuera (aparcado a propósito, no por descuido):
   - **Numeración de ids entre ramas** (13): ya la cubre SPEC-028 (EPIC-FIX).
   - **Merge automático o CI propio del método.** El merge sigue siendo humano.
