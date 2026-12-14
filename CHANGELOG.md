@@ -74,6 +74,33 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Corregido
 
+- **Los gates L1 juzgan el árbol del fichero que se escribe, no el de la sesión**
+  (SPEC-034, EPIC-FIX, ADR-022). Los hooks y el plugin L1 tomaban como raíz del
+  proyecto un directorio de la sesión (el `cwd` del payload, `workspacePaths[0]` en
+  antigravity, el `worktree` del plugin en opencode) y con él leían `.sdd.json`,
+  preguntaban la rama y buscaban la spec. Con worktrees, o con la sesión abierta en un
+  subdirectorio, evaluaban el árbol de la sesión y no el del fichero:
+  - require-spec y protege-verdad **fallaban abiertos** (fail-open) con un fichero de
+    otro worktree o con la sesión en un subdirectorio: dejaban escribir lo que en su
+    propio árbol habrían denegado;
+  - un `.sdd.json` ilegible en la sesión **denegaba** escrituras en otro worktree con
+    configuración válida, o en un proyecto que no es tremen-sdd;
+  - calidad daba **avisos falsos** («épica inexistente») al validar contra el `docs/` de
+    otra rama, y linteaba con la configuración del árbol de la sesión.
+
+  Además, calidad no validaba los ledgers (`*.ledger.md`): un ledger roto solo aparecía
+  en `valida.mjs` o en el pre-commit. Pasaba en **todas las versiones publicadas hasta
+  0.5.0**. Ahora la raíz de cada gate L1 es la del fichero tocado (`buscarRaizSdd`
+  aplicada a su ruta, ADR-015), y lo que cambia para quien actualiza es esto:
+  - un fichero de un proyecto tremen-sdd pasa a estar gobernado por sus gates aunque la
+    sesión se abra fuera de él;
+  - el `.sdd.json` ilegible de un proyecto ya no bloquea escrituras en otro;
+  - calidad informa de un ledger roto al editarlo (exit 2 en claude-code, aviso en
+    `stderr` en antigravity).
+
+  No hay que tocar nada más que actualizar el plugin. El pre-commit L2 no cambia: ya
+  juzgaba el worktree del commit.
+
 - **Las notas del historial con comas o dos puntos ya no se corrompen** (SPEC-031,
   EPIC-FIX). `estado.mjs` reescribe el frontmatter entero en cada transición, y el
   parser de `core/lib/frontmatter.mjs` partía cada entrada del `historial` por las comas
