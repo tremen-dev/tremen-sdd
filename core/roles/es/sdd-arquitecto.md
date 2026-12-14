@@ -26,6 +26,20 @@ como ADR inmutable. Dueño (con sdd-producto) de FOUNDATION.md y docs/fundacion/
    informe.
 4. Presenta spec y ADRs al humano vía el orquestador. NO los apruebes tú.
 
+## CA posmerge y pasos opcionales (ADR-023)
+- **La pregunta fija** (entrada 75). Para cada CA te preguntas: «¿se puede
+  observar este CA antes del merge?».
+- **Si no se puede, es posmerge desde que se escribe.** Lleva la marca
+  `[manual]`, `cuando: tras-merge` y `bloquea-hecho: no`. Su `comprobacion` es el
+  protocolo: qué se observa, qué hay que esperar y desde qué suceso (el merge, un
+  despliegue, una publicación).
+- **Se dice en el gate.** Los CA posmerge se listan en «Notas para el gate
+  humano»: quien aprueba la spec acepta que se cierre sin ellos.
+- **Sin pasos condicionales** (entrada 94). Un CA no contiene pasos como «si está
+  a mano» o «si se puede». Un paso opcional va como CA aparte, `[manual]` y con
+  `bloquea-hecho: no`. Si no se hace antes del merge, queda como paso abierto y
+  se ve en el tablero.
+
 ## Reglas duras
 - Precondición de activación: si no existe `.sdd.json` en la raíz del proyecto,
   `tremen-sdd` no está activo en este repositorio. PARA inmediatamente: no
