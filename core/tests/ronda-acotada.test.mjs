@@ -5,7 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import {
-  proyecto, ledgerSecciones, filaEvidencia, repo, commitTodo, escribe, git, ronda,
+  proyecto, ledgerSecciones, filaEvidencia, repo, commitTodo, escribe, git, ronda, cabeceraParcial,
 } from './_evidencia-fixtures.mjs';
 
 // SPEC-032 CA-6 y CA-7 (ADR-020 §7): el script de la ronda acotada calcula la
@@ -20,16 +20,25 @@ const LEDGER = 'docs/epicas/EPIC-001-x/SPEC-001-x.ledger.md';
 const REGISTRO = 'docs/manuales/registro.md';
 const fila = (ca, commit, observado = 'el panel muestra el recurso') => filaEvidencia(ca, '', 'Alberto Fojo', observado, commit, '2026-11-26', '');
 
-// Repo con la spec en en-revision y su ledger en V. Devuelve { p, V }.
+// Repo con la spec en en-revision. V es el commit verificado (H de SPEC-033): el
+// código y el ledger del implementador. Encima, el commit P del PARCIAL: el ledger
+// con `matriz` y `evidencia` (función de V si hace falta su SHA) y la cabecera
+// `PARCIAL … (`commit V`)` vigente (SPEC-033 CA-3.6: la ronda lee V del veredicto;
+// cambio de fixture justificado en el ledger de SPEC-033). Devuelve { p, V }.
 function base({ sdd = {}, matriz = PARCIAL, evidencia = [], spec = SPEC, estado = 'en-revision' } = {}) {
-  const p = proyecto(spec, { estado, ledger: ledgerSecciones({ matriz, evidencia }) });
+  const p = proyecto(spec, { estado, ledger: ledgerSecciones({ matriz: { 'CA-1': '❌', 'CA-2': '❌', 'CA-3': '❌' }, evidencia: [] }) });
   fs.writeFileSync(path.join(p.raiz, '.sdd.json'), JSON.stringify(sdd));
   escribe(p.raiz, 'README.md', 'x\n');
   escribe(p.raiz, 'core/lib/x.mjs', 'export const x = 1;\n');
   escribe(p.raiz, REGISTRO, '# Registro\n');
-  return { p, V: repo(p.raiz) };
+  const V = repo(p.raiz);
+  p.veredicto = [cabeceraParcial(V)];
+  ledgerHoy(p, { matriz, evidencia: typeof evidencia === 'function' ? evidencia(V) : evidencia });
+  commitTodo(p.raiz, 'PARCIAL');
+  return { p, V };
 }
-const ledgerHoy = (p, opciones) => fs.writeFileSync(p.ledger, ledgerSecciones(opciones));
+// El ledger de trabajo conserva la cabecera del PARCIAL (SPEC-033 CA-3.4).
+const ledgerHoy = (p, opciones) => fs.writeFileSync(p.ledger, ledgerSecciones({ veredicto: p.veredicto, ...opciones }));
 // (a) de CA-6: filas de evidencia nuevas de CA-2 (commit V) y una captura en _qa/SPEC-001/.
 function casoA(p, V, { commit = true } = {}) {
   ledgerHoy(p, { matriz: PARCIAL, evidencia: [fila('CA-2', V)] });
@@ -213,10 +222,10 @@ for (const [caso, evidenciaHoy] of [
   ['se cambia', (V) => [fila('CA-3', V, 'cambiada'), fila('CA-2', V, 'otra')]],
 ]) {
   test(`CA-7 (e): ${caso} una fila de evidencia que ya estaba en V: no admisible`, () => {
-    const p0 = base();
-    // V con una fila de CA-3 ya registrada.
-    ledgerHoy(p0.p, { matriz: PARCIAL, evidencia: [fila('CA-3', p0.V)] });
-    const V = commitTodo(p0.p.raiz, 'evidencia previa');
+    // El ledger del PARCIAL con una fila de CA-3 ya registrada (SPEC-033 CA-3.3: la
+    // evidencia de referencia es la de P, no la de un commit posterior).
+    const p0 = base({ evidencia: (V0) => [fila('CA-3', V0)] });
+    const { V } = p0;
     ledgerHoy(p0.p, { matriz: PARCIAL, evidencia: evidenciaHoy(V) });
     noAdmisible(ronda(p0.p, V), /evidencia/, /solo admite filas nuevas al final/);
   });
@@ -302,6 +311,10 @@ test('CA-6 (F-V-1, misma familia): con `diff.relative` y el proyecto en un subdi
   const V = repo(raizGit);
   git(raizGit, 'config', 'diff.relative', 'true');
   const p = { raiz: sub, spec: path.join(sub, path.relative(p0.raiz, p0.spec)), ledger: path.join(sub, path.relative(p0.raiz, p0.ledger)) };
+  // SPEC-033 CA-3.6: el commit P con el PARCIAL vigente que nombra V.
+  p.veredicto = [cabeceraParcial(V)];
+  ledgerHoy(p, { matriz: PARCIAL, evidencia: [] });
+  commitTodo(raizGit, 'PARCIAL');
   ledgerHoy(p, { matriz: PARCIAL, evidencia: [fila('CA-2', V)] });
   escribe(raizGit, 'lib/x.mjs', 'export const x = 2;\n');
   commitTodo(raizGit, 'evidencia y código fuera del proyecto');

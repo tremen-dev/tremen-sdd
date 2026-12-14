@@ -98,7 +98,9 @@ export function escribe(raiz, rel, texto) {
   fs.writeFileSync(f, texto);
 }
 
+// Sin `desde`, la ronda lee el commit verificado del veredicto PARCIAL (SPEC-033 CA-3).
 export function ronda(p, desde) {
-  const r = spawnSync(process.execPath, [RONDA, p.spec, '--desde', desde], { cwd: p.raiz, encoding: 'utf8' });
+  const args = desde === undefined ? [] : ['--desde', desde];
+  const r = spawnSync(process.execPath, [RONDA, p.spec, ...args], { cwd: p.raiz, encoding: 'utf8' });
   return { code: r.status, out: r.stdout + r.stderr };
 }

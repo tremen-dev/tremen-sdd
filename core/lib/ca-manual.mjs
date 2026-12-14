@@ -610,13 +610,14 @@ export function enRegistro(texto, idSpec, idCa) {
 const esPendiente = (celda) => analizarEstado(celda).base === '⏳';
 const mismasCeldas = (a, b) => a.length === b.length && a.every((c, i) => c === b[i]);
 
-// Compara la matriz y la evidencia del ledger en el commit verificado V (`enV`)
+// Compara la matriz y la evidencia del ledger en P, el commit que trae el PARCIAL
+// vigente (`enV`; SPEC-033 CA-3.3, antes el commit verificado V de SPEC-032),
 // con las del ledger de trabajo (`hoy`), los dos de leerLedger. Devuelve
 //   { motivos: [{ codigo, ...vars }], pendientes: [ids en ⏳ en V], nuevas: [filas de evidencia nuevas] }.
 // No mira git: qué commit es cada fila nueva lo comprueba quien llama.
 export function compararRonda(cas, enV, hoy) {
   const motivos = [];
-  for (const [nombre, l] of [['V', enV], ['hoy', hoy]]) {
+  for (const [nombre, l] of [['P', enV], ['hoy', hoy]]) {
     for (const e of l.errores) motivos.push({ codigo: 'ledger', donde: nombre, error: e.codigo, ...e.vars });
   }
   if (!enV.matriz || !hoy.matriz) return { motivos, pendientes: [], nuevas: [] };
