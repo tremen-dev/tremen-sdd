@@ -11,7 +11,7 @@ aprobada-por: Alberto Fojo
 
 - Deciders: propone sdd-arquitecto el 2026-12-14, por encargo de EPIC-008 (CE-6 y las
   entradas 75, 77, 85, 92 y 94 que la triage del 2026-12-14 sumó a su alcance). Lo
-  aprueba el humano en el gate de SPEC-037. Falta que el humano lo apruebe. El 2026-12-14
+  aprobó Alberto Fojo el 2026-12-14, en el gate de SPEC-037. Ese mismo día
   Alberto Fojo respondió a las cinco preguntas del arquitecto en los gates de SPEC-037 y
   SPEC-038 y aceptó las cinco recomendaciones:
   - la guarda de casillas aplica siempre, traiga o no el ledger la sección (§2);

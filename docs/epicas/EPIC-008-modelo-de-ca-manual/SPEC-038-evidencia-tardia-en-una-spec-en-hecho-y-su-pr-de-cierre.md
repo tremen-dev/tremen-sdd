@@ -28,7 +28,7 @@ Pero cuando el paso se ejecuta, por fin, no hay forma de cerrarlo:
   se quedó abierto esperándole. En la recurrencia de la 18, la evidencia de un paso
   urgente llegó en otro PR, editando a mano el ledger de una spec ya cerrada.
 
-**ADR-023** (en `borrador`) decide las dos cosas: la ronda tardía, con sus condiciones de
+**ADR-023** (aprobado el 2026-12-14) decide las dos cosas: la ronda tardía, con sus condiciones de
 admisión y sin frontera de diff (§3), y el PR de documentos con nombre fijo (§4). Esta
 spec lo materializa en el script de la ronda, en el lector y en la prosa del verificador
 y del orquestador.
@@ -206,7 +206,7 @@ Convenciones de los tests:
 
 ## Entidades y reglas afectadas
 
-- **ADR-023** (en `borrador`): §3 (ronda tardía) y §4 (PR de cierre). Supersede
+- **ADR-023**: §3 (ronda tardía) y §4 (PR de cierre). Supersede
   parcialmente ADR-020 §8, solo en la frase que enumera las vías de `⏳` a `✅`. Esta spec
   lo aplica y no lo repite.
 - **ADR-020**: §3 (consentimiento), §4 (calificadores de ✅), §7 (ronda acotada, que no
@@ -256,8 +256,8 @@ Aparcado a propósito, no por descuido:
 ## Decisiones del gate
 
 El humano (Alberto Fojo) respondió el 2026-12-14 a las preguntas del arquitecto y aceptó
-las dos recomendaciones. Quedan cerradas así; no hay preguntas abiertas. La spec sigue
-en `borrador` hasta que se registre su aprobación.
+las dos recomendaciones. Quedan cerradas así; no hay preguntas abiertas. El humano
+aprobó la spec el mismo día (historial del frontmatter).
 
 1. **Un paso que no se va a hacer se descarta con `n-a`** en una ronda tardía, solo si el
    verificador transcribe la decisión de una persona, con su nombre y la fecha, en el

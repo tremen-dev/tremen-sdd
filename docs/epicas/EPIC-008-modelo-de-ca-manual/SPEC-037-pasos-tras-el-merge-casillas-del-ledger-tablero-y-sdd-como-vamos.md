@@ -32,8 +32,8 @@ hasta el `hecho`. Lo que queda después del merge sigue sin forma (EPIC-008, CE-
   hizo.
 
 ADR-020 §10 decide qué hay que ver: la sección «Pendiente del humano tras el merge», una
-lista ordenada en `sdd-como-vamos` y la marca en el tablero. **ADR-023** (en `borrador`,
-se aprueba con esta spec) fija lo que §10 dejó abierto: qué es un paso, que la marca se
+lista ordenada en `sdd-como-vamos` y la marca en el tablero. **ADR-023** (aprobado con esta
+spec el 2026-12-14) fija lo que §10 dejó abierto: qué es un paso, que la marca se
 deriva y no se guarda, la forma de las casillas y la guarda de `hecho` (§1, §2 y §5).
 Esta spec lo materializa y añade las reglas del arquitecto de las entradas 75 y 94.
 
@@ -316,7 +316,7 @@ Convenciones de los tests:
 
 ## Entidades y reglas afectadas
 
-- **ADR-023** (en `borrador`): §1 (paso, marca derivada, lista ordenada), §2 (sección,
+- **ADR-023**: §1 (paso, marca derivada, lista ordenada), §2 (sección,
   casillas, quién escribe, guarda) y §5 (compatibilidad). Esta spec los aplica y no los
   repite.
 - **ADR-020**: §2 (`cuando`, `bloquea-hecho`, `depende-de`), §5 (guarda de `hecho`, que
@@ -379,8 +379,8 @@ Aparcado a propósito, no por descuido:
 ## Decisiones del gate
 
 El humano (Alberto Fojo) respondió el 2026-12-14 a las preguntas del arquitecto y aceptó
-las tres recomendaciones. Quedan cerradas así; no hay preguntas abiertas. La spec sigue
-en `borrador` hasta que se registre su aprobación.
+las tres recomendaciones. Quedan cerradas así; no hay preguntas abiertas. El humano
+aprobó la spec el mismo día (historial del frontmatter).
 
 1. **La guarda de casillas aplica siempre** (CA-4), también si el ledger no trae la
    sección. Una spec del modelo en curso con la plantilla anterior necesita que su
