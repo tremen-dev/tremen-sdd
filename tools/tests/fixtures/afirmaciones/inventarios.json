@@ -49,10 +49,10 @@
     "base": "docs/fundacion/reglas.md",
     "criterio": "cabeceras",
     "exclusiones": [],
-    "cardinalidad": 11,
-    "medido": "2026-07-29",
+    "cardinalidad": 13,
+    "medido": "2026-12-14",
     "adr011": "autodescubrimiento",
-    "nota": "RN-01..RN-11 el 2026-07-29. Serán 12 el día que el gate firme RN-12 (anexo A de SPEC-018), que a la fecha de esta medición NO está aplicada."
+    "nota": "RN-01..RN-13 el 2026-12-14. Desde la medición anterior (11, el 2026-07-29) entraron RN-12, la regla de la salvedad de ADR-020 (2026-11-26), y RN-13, el anexo A de SPEC-018 (2026-12-14)."
   },
   {
     "nombre": "hooks-<adaptador>",

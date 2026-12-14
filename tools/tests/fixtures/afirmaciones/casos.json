@@ -103,7 +103,7 @@
     "sintaxis": "valida",
     "inventario": "roles",
     "reglas_gramatica": ["B3"],
-    "nota": "Cifra en DÍGITO que no cuadra: la prosa dice 5 y el árbol simulado tiene 4 roles. El error debe citar el enunciado, no solo el fichero (RN-12 pide fichero, enunciado y clase)."
+    "nota": "Cifra en DÍGITO que no cuadra: la prosa dice 5 y el árbol simulado tiene 4 roles. El error debe citar el enunciado, no solo el fichero (el anexo A de SPEC-018 pedía fichero, enunciado y clase al check de CE-2 de EPIC-005, al que RN-13 remite la automatización)."
   },
   {
     "id": "M2-cifra-marcada-reglas-verde",
@@ -249,7 +249,7 @@
     "forma": null,
     "sintaxis": null,
     "inventario": null,
-    "nota": "La MISMA afirmación en forma R: enuncia la forma y apunta al artefacto que es autoridad, sin narrar el estado. Es la salida legítima que RN-12 ofrece, y la que evita que la regla suene a censura."
+    "nota": "La MISMA afirmación en forma R: enuncia la forma y apunta al artefacto que es autoridad, sin narrar el estado. Es la salida legítima que RN-13 ofrece, y la que evita que la regla suene a censura."
   },
   {
     "id": "M3-marca-volatil-cursor-rojo",
@@ -263,7 +263,7 @@
     "forma": null,
     "sintaxis": null,
     "inventario": null,
-    "nota": "CASO CANÓNICO DE CA-2 y la medida de CE-4: la afirmación nueva 'el adaptador de Cursor está en el roadmap', propuesta para un documento de verdad, se rechaza citando la cláusula (c) de RN-12 y se registra su reformulación aceptable en forma R."
+    "nota": "CASO CANÓNICO DE CA-2 y la medida de CE-4: la afirmación nueva 'el adaptador de Cursor está en el roadmap', propuesta para un documento de verdad, se rechaza citando la cláusula (c) de RN-13 y se registra su reformulación aceptable en forma R."
   },
   {
     "id": "M3-exencion-explicita-verde",
