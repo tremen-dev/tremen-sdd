@@ -62,7 +62,7 @@ diga lo que tiene que decir, como en SPEC-006 y SPEC-028.
   humano. Ante un PARCIAL, consigue lo pendiente y lanza la ronda acotada.
 - **sdd-implementador**: con `registroManuales` declarado, registra los CA manuales
   bloqueantes antes de pedir revisión (ADR-021). Ante una precondición sin cumplir o una
-  acción destructiva, devuelve el comando exacto (ADR-020 §3). Ver Preguntas abiertas, 2.
+  acción destructiva, devuelve el comando exacto (ADR-020 §3). Ver Decisiones del gate, 7.
 - **Quien mantiene un proyecto con CA manuales** (artica, xana-pensa): sus roles leen la
   receta y el registro que declara en `.sdd.json`.
 
@@ -373,45 +373,42 @@ Aparcado a propósito, no por descuido:
   transición que guardar. La guarda de `hecho` (SPEC-030/032) ya impide cerrar con un
   manual bloqueante en `⏳`.
 
-## Notas para el gate humano
+## Decisiones del gate
 
-Decisiones que tomé y que conviene mirar con lupa:
+Decisiones que ADR-020 no cierra del todo. El humano las revisó en el gate de la spec
+(2026-12-14) y quedan cerradas así; no hay preguntas abiertas. Ninguna cambia un CA.
 
 1. **El SHA del PARCIAL lo lee el script del veredicto (CA-2, CA-3).** Hoy lo pasa quien
    invoca (`--desde`), y eso deja un hueco: el ⏳ sigue en la matriz después de un commit
    de código posterior, y si se pasa ese commit, la frontera no ve el cambio. Además
    ADR-020 §6 habla del commit verificado (H), cuyo ledger aún no tiene el ⏳. La spec
-   separa H (base de la frontera) y P (base de la matriz y la evidencia). `--desde` queda
-   como comprobación opcional. Las fixtures de SPEC-032 probablemente necesiten el
-   veredicto en el ledger (CA-3.6).
+   separa H (base de la frontera) y P (base de la matriz y la evidencia), y `--desde`
+   queda como comprobación opcional. Las fixtures de SPEC-032 probablemente necesiten el
+   veredicto en el ledger (CA-3.6). **Decidido por el humano: basta la spec, sin ADR.**
+   Es una aplicación de ADR-020 §6 y §7, no un cambio de la decisión; corrige la forma en
+   que SPEC-032 aplicó §7 (V dado por quien invoca, ledger leído en V). ADR-020 no se
+   enmienda ni se supersede.
 2. **Marcas de sección en la plantilla (CA-1)** en vez de posición. La sección del
    veredicto no tiene tabla y no se puede localizar por posición sin repetir el problema
-   de F-SPEC-032-5. La alternativa era mantener la posición y añadir solo un test de
-   paridad; la descarté por eso.
-3. **Formato de la cabecera del veredicto (CA-2.1)**: solo se exige al PARCIAL. GREEN y
+   de F-SPEC-032-5. Descartada la alternativa de mantener la posición y añadir solo un
+   test de paridad. Aceptado tal cual.
+3. **Coordinación con SPEC-026 por las marcas `sdd-seccion` (CA-1).** F-SPEC-032-5 tenía
+   destino SPEC-026 y el humano lo trajo aquí; CA-1 lo resuelve cambiando el mecanismo.
+   SPEC-026 está aprobada y sin empezar: su invariante de comentarios y encabezados tiene
+   que respetar las marcas. **Decidido por el humano: lo coordina el orquestador al
+   despachar SPEC-026.** No se toca el ledger de SPEC-026 desde esta spec.
+4. **Formato de la cabecera del veredicto (CA-2.1)**: solo se exige al PARCIAL. GREEN y
    RED pueden seguir el formato, y el token `` `acotada` `` es lo que permitirá contar
    rondas completas para CE-1, pero no se valida en ellos para no romper ledgers antiguos.
-4. **F-SPEC-032-8 se cierra en el script, no en la prosa (CA-4).** El follow-up dejaba las
-   dos opciones; elegí la mecánica (RN-07).
-5. **Un PARCIAL no cuenta como iteración en rojo** (CA-7.5).
-6. **El implementador entra en esta spec (CA-8).** El desglose de la épica dice
+   Aceptado tal cual.
+5. **F-SPEC-032-8 se cierra en el script, no en la prosa (CA-4).** El follow-up dejaba las
+   dos opciones; se elige la mecánica (RN-07). Aceptado tal cual.
+6. **Un PARCIAL no cuenta como iteración en rojo** (CA-7.5). Aceptado tal cual.
+7. **El implementador entra en esta spec (CA-8).** El desglose de la épica dice
    «orquestador y verificador», pero su Alcance incluye el implementador, y ADR-021 le
-   pide registrar antes de `en-revision`. Ver Preguntas abiertas, 2.
-
-### Preguntas abiertas
-
-1. **¿Basta la spec para la decisión 1, o merece un ADR?** Leer H del veredicto y la
-   matriz en P es mi lectura de ADR-020 §6 y §7, y corrige la forma en que SPEC-032
-   aplicó §7 (V dado por quien invoca, ledger leído en V). Si el humano lo ve como un
-   cambio de la decisión y no como su aplicación, el arquitecto escribe un ADR que
-   precise «commit verificado» en §7, como ADR-021 hizo con §9, antes de aprobar esta
-   spec.
-2. **¿Entra el implementador (CA-8) o va aparte?** Si va aparte, CA-8 sale de aquí y
-   ADR-021 se queda sin rol que lo cumpla hasta esa spec.
-3. **F-SPEC-032-5 tenía destino SPEC-026.** El humano lo trae aquí, y CA-1 lo resuelve
-   cambiando el mecanismo (marcas). SPEC-026 está aprobada y sin empezar. Si se implementa
-   antes, su invariante de comentarios y encabezados tiene que respetar las marcas
-   `sdd-seccion`. ¿Se avisa en su ledger, o lo coordina el orquestador al despachar?
-4. **La plantilla de la ficha** (CE-3) y la sección «Pendiente del humano tras el merge»
-   no se tocan aquí. Si el humano quiere que esta spec sea la última de roles, puede
-   pedir que CA-7.7 diga más. Lo dejé al mínimo para no invadir la cuarta spec.
+   pide registrar antes de `en-revision`. **Decidido por el humano: CA-8 se queda aquí.**
+   Así ADR-021 tiene un rol que lo cumpla desde esta spec.
+8. **CA-7.7 se queda al mínimo.** La plantilla de la ficha (CE-3) y la sección «Pendiente
+   del humano tras el merge» no se tocan aquí. **Decidido por el humano: CA-7.7 queda
+   como está**; lo de tras el merge sigue en la cuarta spec de EPIC-008 (ver Fuera de
+   alcance).
