@@ -74,10 +74,10 @@ function guardaHecho(ruta, body, t, idioma) {
   if (!esSpecDelModelo(cas)) return;
   const ledger = rutaLedger(ruta);
   if (!fs.existsSync(ledger)) throw new Error(t('estado.hecho-sin-ledger', { ledger }));
-  const leido = leerLedger(fs.readFileSync(ledger, 'utf8'), idioma);
-  const bloqueos = bloqueosHecho(cas, leido);
+  const delLedger = leerLedger(fs.readFileSync(ledger, 'utf8'), idioma);
+  const bloqueos = bloqueosHecho(cas, delLedger);
   if (!bloqueos.length) {
-    guardaCasillas(ledger, cas, leido, t);
+    guardaCasillas(ledger, cas, delLedger, t);
     return;
   }
   // SPEC-032 CA-1: un ledger sin matriz, o con dos, no dice qué CA cierran.
@@ -98,11 +98,11 @@ function guardaHecho(ruta, body, t, idioma) {
 // paso tras el merge abierto necesita su casilla [ ] en la sección «tras-merge»
 // del ledger, y ninguna casilla puede ser incoherente. Aplica siempre, también
 // si el ledger no trae la sección: entonces faltan todas (Decisiones del gate, 1).
-function guardaCasillas(ledger, cas, leido, t) {
-  const faltan = pasosSinCasilla(cas, leido);
-  const incoherentes = erroresCasillas(cas, leido);
+function guardaCasillas(ledger, cas, delLedger, t) {
+  const faltan = pasosSinCasilla(cas, delLedger);
+  const incoherentes = erroresCasillas(cas, delLedger);
   if (!faltan.length && !incoherentes.length) return;
-  const titulo = leido.trasMerge?.titulo ?? 'sdd-seccion: tras-merge';
+  const titulo = delLedger.trasMerge?.titulo ?? 'sdd-seccion: tras-merge';
   const partes = [];
   if (faltan.length) partes.push(t('estado.hecho-casillas-faltan', { lista: faltan.join(', '), titulo, ledger }));
   if (incoherentes.length) {
