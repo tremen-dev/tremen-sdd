@@ -167,3 +167,10 @@ enLasDos('CA-1.2 y CA-2.2: si git no puede leer el ledger de P, no toma como P u
   borraObjeto(R, git(R.raizGit, ['rev-parse', `${R.P}:${desdeGit(R, SPEC_REL).replace(/\.md$/, '.ledger.md')}`]));
   noAdmisible(ronda(R), 1, /git no ha podido leer/, R.P);
 });
+
+enLasDos('CA-2.2: con un fichero llamado HEAD en la raíz de git, `git diff` sigue comparando con el commit: admisible, y un cambio de código cuenta', (sub) => {
+  const R = repoA(sub, { previo: (x) => escribe(x.raizGit, 'HEAD', 'x\n') });
+  esA(R, ronda(R));
+  escribeX(R, 2);
+  noAdmisible(ronda(R), 1, ` - ${desdeGit(R, X_REL)} cambió desde el commit verificado`);
+});

@@ -59,8 +59,10 @@ const nombres = (r) => r.out.split('\0').filter(Boolean);
 // escaparía de la frontera. `--no-relative`: con `diff.relative` y el proyecto
 // en un subdirectorio del repo, git callaría lo de fuera del subdirectorio.
 // null si git no ha podido comparar: no es lo mismo que «sin cambios» (ADR-017).
-const ficherosCambiados = (gitTop, ...refs) => {
-  const r = gitTop('diff', '--name-only', '-z', '--no-renames', '--no-relative', ...refs);
+// `--` separa siempre los commits de `rutas`: sin él, un fichero llamado HEAD hace
+// ambigua la orden y git falla.
+const ficherosCambiados = (gitTop, refs, ...rutas) => {
+  const r = gitTop('diff', '--name-only', '-z', '--no-renames', '--no-relative', ...refs, '--', ...rutas);
   return r.ok ? nombres(r) : null;
 };
 
@@ -191,8 +193,8 @@ function evaluarAcotada({ resultado, desde, repo, cas, docs, id, registro }) {
   resultado.desde = h;
 
   // CA-3.2: la frontera de ADR-020 §7 se calcula desde H (H..HEAD y lo no commiteado).
-  const enCommits = ficherosCambiados(gitTop, h, 'HEAD');
-  const enTrabajo = ficherosCambiados(gitTop, 'HEAD');
+  const enCommits = ficherosCambiados(gitTop, [h, 'HEAD']);
+  const enTrabajo = ficherosCambiados(gitTop, ['HEAD']);
   if (!enCommits) motivos.push({ codigo: 'frontera-sin-comparar', commit: h });
   if (!enTrabajo) motivos.push({ codigo: 'trabajo-sin-comparar' });
   const cambiados = new Set([...enCommits ?? [], ...enTrabajo ?? []]);
@@ -223,7 +225,7 @@ function evaluarAcotada({ resultado, desde, repo, cas, docs, id, registro }) {
   for (const fila of resultado.nuevas) {
     const c = commitDeFila(repo, fila, motivos);
     if (!c) continue;
-    const fuera = ficherosCambiados(gitTop, h, c)?.filter((f) => !enFrontera(f));
+    const fuera = ficherosCambiados(gitTop, [h, c])?.filter((f) => !enFrontera(f));
     if (!fuera) motivos.push({ codigo: 'commit-sin-comparar', ca: fila.ca, commit: fila.commit, linea: fila.linea });
     else if (fuera.length) motivos.push({ codigo: 'commit-otro-codigo', ca: fila.ca, commit: fila.commit, linea: fila.linea, ficheros: fuera.join(', ') });
   }
@@ -309,7 +311,7 @@ function specFrenteAP({ gitTop, oid, spec, specRel }, commit) {
   const enP = oid(commit, specRel);
   if (!enP) return 'tardia-spec-sin-p';
   if (oid('HEAD', specRel) !== enP) return 'tardia-spec-cambiada';
-  const cambios = ficherosCambiados(gitTop, enP, '--', specRel);
+  const cambios = ficherosCambiados(gitTop, [enP], specRel);
   if (!cambios) return 'tardia-spec-sin-comparar';
   return cambios.length && blobDe(fs.readFileSync(spec), enP.length) !== enP ? 'tardia-spec-cambiada' : null;
 }
