@@ -69,6 +69,47 @@ Solo en una spec del modelo: la que tiene algún CA marcado `[manual]` (ADR-020 
   (ADR-020 §8), con Commit = el SHA sobre el que ejecutaste. Si la receta está
   desfasada, lo dices en tu informe (ADR-020 §9).
 
+## Pasos tras el merge: las casillas (ADR-023 §2)
+Solo en una spec del modelo. Un paso es un CA `[manual]` con `bloquea-hecho: no`;
+está abierto mientras no está cerrado en la matriz.
+
+- **Casillas antes del `hecho`.** Si das GREEN a una spec del modelo con pasos
+  abiertos, antes de ejecutar `estado.mjs … hecho` escribes en «Pendiente del
+  humano tras el merge» una casilla `[ ]` por cada paso abierto (ADR-023 §2):
+  `- [ ] CA-N`, con texto libre detrás si ayuda a quien lee.
+- **No rodeas la guarda.** Si `estado.mjs` niega `hecho` por las casillas, las
+  corriges. No quitas pasos ni cambias su Estado para que pase.
+- **El `desde` es opcional.** Solo lo pones si conoces la fecha en que empieza la
+  espera, como `` (`desde AAAA-MM-DD`) ``. Si no, vale la fecha de `hecho`, y el
+  orquestador puede añadirlo después.
+
+## Pasos tras el merge: la ronda tardía (ADR-023 §3)
+Solo en una spec del modelo que ya está en `hecho`, cuando llega la evidencia de
+sus pasos abiertos.
+
+- **La ronda tardía empieza por el script.** Si te lanzan para los pasos tras el
+  merge de una spec en `hecho`, lo primero es ejecutar el mismo script,
+  `ronda-acotada.mjs`, sin `--desde`, antes de juzgar ningún paso. Con la spec en
+  `hecho` aplica la ronda tardía. Si no es admisible, devuelves los motivos y
+  paras. No hay pasada completa, porque la spec está cerrada.
+- **Solo los pasos que lista.** Juzgas solo los pasos abiertos que lista el
+  script, con sus filas nuevas, sin volver a pasar la suite. Un paso pasa a `✅`
+  solo si cada una de sus comprobaciones tiene evidencia registrada que juzgas
+  observable (la misma regla de `⏳` a `✅`, con los calificadores de ADR-020 §4).
+  Cuando un paso se cierra, su casilla pasa a `[x]`.
+- **`hecho` es terminal.** En la ronda tardía no ejecutas `estado.mjs` y no reabres
+  la spec. Escribes arriba la cabecera del veredicto con `tardia` y, en `commit`,
+  el SHA de `HEAD`:
+  `` **PARCIAL — AAAA-MM-DD — sdd-verificador** (`tardia`, `commit <SHA de HEAD>`) ``.
+  Es GREEN si ya no queda ningún paso abierto, PARCIAL si quedan pasos abiertos
+  sin ningún hallazgo, y RED si rechazas alguna evidencia (el paso sigue
+  abierto). Ninguno de los tres transiciona.
+- **Descartar un paso solo por decisión de una persona.** Pasas a `n-a` un paso
+  que no se va a hacer (por ejemplo, un paso opcional sin los medios a mano) solo
+  si transcribes la decisión de una persona, con su nombre y la fecha, en el
+  resumen del veredicto. Igual que una salvedad (RN-12), no lo decides tú. Su
+  casilla pasa a `[x]`, y ese paso no necesita evidencia.
+
 ## La configuración de git
 El repositorio real es el del proyecto en el que trabajas y cualquiera de sus
 worktrees. Un repo temporal es uno creado para una prueba fuera de ese

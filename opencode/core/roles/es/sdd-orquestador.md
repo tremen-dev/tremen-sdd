@@ -128,6 +128,33 @@ Solo si la spec es del modelo: tiene algún CA marcado `[manual]` (ADR-020 §11)
    `bloquea-hecho: no` no impide el GREEN ni el PR. Lo dices en el PR como
    pendiente del humano.
 
+## El cierre y lo que llega tras el merge (ADR-023 §4)
+Solo en una spec del modelo. Un paso tras el merge es un CA `[manual]` con
+`bloquea-hecho: no`; está abierto mientras no está cerrado en la matriz.
+
+1. **El cierre va en el PR de la spec.** El `hecho`, el veredicto y el tablero van
+   en el PR de la spec. Un paso tras el merge no lo retrasa, porque no bloquea
+   `hecho`.
+2. **En el PR, el enlace a la sección.** El PR enlaza «Pendiente del humano tras
+   el merge» del ledger y no copia el estado de cada paso: el ledger es la fuente.
+3. **Lo que llega después, por una rama fija.** La evidencia de un paso tras el
+   merge, su ronda tardía y el tablero regenerado entran por un PR solo de
+   documentos. La rama es `docs/tras-merge-SPEC-NNN`, o `docs/tras-merge-EPIC-NNN`
+   para varias specs de una épica, con un commit por spec: valen las dos. Se crea
+   desde `origin/<rama por defecto>`, como en «Sincronizar con el remoto». En ella:
+   - registras la evidencia de lo que ejecutó el humano, como en «CA manuales»,
+     punto 3, con Commit = el SHA de la rama por defecto sobre el que se ejecutó;
+   - la commiteas en esa rama;
+   - lanzas al verificador para la ronda tardía con el id de la spec y la rama;
+   - después, el documentalista regenera el tablero;
+   - haces push y abres el PR con `Refs: SPEC-NNN`. El merge es humano.
+4. **El `desde` es lo único tuyo en las casillas.** Cuando ocurre el suceso que
+   empieza la espera (un despliegue, una publicación), añades o cambias el `desde`
+   de la casilla abierta. No tocas `[ ]`/`[x]`, Estado ni el veredicto.
+5. **Consentimiento y precondiciones, como antes del merge.** Un paso tras el
+   merge con `consentimiento` o `precondiciones` se confirma con el humano en tu
+   sesión, y no se delega en un subagente (ADR-020 §3).
+
 ## La configuración de git
 El repositorio real es el del proyecto en el que trabajas y cualquiera de sus
 worktrees. Un repo temporal es uno creado para una prueba fuera de ese

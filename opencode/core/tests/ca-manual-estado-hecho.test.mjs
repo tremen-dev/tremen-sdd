@@ -21,7 +21,10 @@ const SPEC = [
 ].join('\n');
 
 const BASE = { 'CA-1': '✅', 'CA-2': '⏳', 'CA-3': '✅', 'CA-4': '⚠️' };
-const enRevision = (estados) => proyecto(SPEC, { estado: 'en-revision', ledger: estados ? ledger(estados) : undefined });
+const enRevision = (estados, casillas) => proyecto(SPEC, { estado: 'en-revision', ledger: estados ? ledger(estados, { casillas }) : undefined });
+// SPEC-037 CA-4 (ADR-023 §2): CA-2 (manual, `bloquea-hecho: no`, en ⏳) es un paso
+// tras el merge abierto, y `hecho` exige su casilla. Cambio de fixture, no de aserción.
+const CASILLA_CA2 = ['- [ ] CA-2'];
 const leeEstado = (f) => parseFrontmatter(fs.readFileSync(f, 'utf8')).data;
 
 for (const [caso, estados] of [
@@ -30,7 +33,7 @@ for (const [caso, estados] of [
   ['(a) con salvedad aceptada por una persona', { ...BASE, 'CA-3': '✅ [salvedad: Alberto Fojo, 2026-11-26]' }],
 ]) {
   test(`CA-4 ${caso}: pasa a hecho con su entrada en el historial`, () => {
-    const p = enRevision(estados);
+    const p = enRevision(estados, CASILLA_CA2);
     transition(p.spec, 'hecho', 'sdd-verificador', '2026-11-26');
     const data = leeEstado(p.spec);
     assert.equal(data.estado, 'hecho');

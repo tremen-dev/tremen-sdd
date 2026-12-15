@@ -4,9 +4,9 @@
 desde el árbol de fuentes; cualquier cambio hecho aquí se pierde en la siguiente
 publicación y rompe la contrastabilidad de `PROVENANCE.json`.
 
-- **version**: `0.6.0`
-- **commit de fuente**: `902764f33643ef08e8aa418360b7b66ec6a763ca`
-- **fecha (UTC)**: `2026-12-14T14:52:02.000Z`
+- **version**: `0.6.1`
+- **commit de fuente**: `0c2224a7e0343aa9f78bb6c3d90da69ab9b9ebe4`
+- **fecha (UTC)**: `2026-12-15T19:52:40.000Z`
 
 Esta rama es **huérfana**: no comparte historia con `main` y nunca se mezcla con
 ella. Avanza con un commit por publicación, sin reescribir historia. El código
@@ -31,7 +31,7 @@ puede responder "¿qué versión tengo?" sin salir de su cache.
 catálogo referencia una ruta de build que no existe en un clon):
 
 ```
-claude plugin marketplace add https://github.com/tremen-dev/tremen-sdd.git#v0.6.0
+claude plugin marketplace add https://github.com/tremen-dev/tremen-sdd.git#v0.6.1
 claude plugin install tremen-sdd@tremen-sdd
 ```
 
@@ -39,7 +39,7 @@ claude plugin install tremen-sdd@tremen-sdd
 copia el árbol a su destino nativo, ADR-003 §6 y ADR-007):
 
 ```
-git clone --depth 1 --single-branch --branch v0.6.0 \
+git clone --depth 1 --single-branch --branch v0.6.1 \
   https://github.com/tremen-dev/tremen-sdd.git <tmp>
 cp -r <tmp>/opencode/. <proyecto>/.opencode/
 ```
@@ -56,7 +56,7 @@ Windows hay que desactivar la conversión de finales de línea al obtener el ref
 y reescribiría los ficheros al checkout—:
 
 ```
-git -c core.autocrlf=false clone --depth 1 --single-branch --branch v0.6.0 …
+git -c core.autocrlf=false clone --depth 1 --single-branch --branch v0.6.1 …
 ```
 
 Sin esa opción la instalación **funciona igual** (nada de lo publicado depende

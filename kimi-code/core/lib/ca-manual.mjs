@@ -86,7 +86,15 @@ const OBLIGATORIAS_MANUAL = ['ejecuta', 'bloquea-hecho', 'comprobacion'];
 
 function reconocerCA(linea) {
   const m = linea.match(CA_ENCABEZADO) ?? linea.match(CA_VINETA);
-  return m ? { id: m[1], manual: Boolean(m[2]) } : null;
+  return m ? { id: m[1], manual: Boolean(m[2]), titulo: tituloDe(linea, m[1]) } : null;
+}
+
+// El título de un CA: el texto de su línea sin el prefijo (encabezado o viñeta),
+// sin la negrita, sin el id ni la marca, y sin el separador que los sigue.
+function tituloDe(linea, id) {
+  const s = linea.replace(/^\s{0,3}#{1,6}\s+/, '').replace(/^\s*[-*+]\s+/, '').replace(/\*\*/g, '')
+    .replace(id, '').replace(/\[manual\]/, '');
+  return s.replace(/^[\s—–:-]+/, '').replace(/\s+/g, ' ').trim();
 }
 
 // Lee los CA del cuerpo de una spec, en orden. Cada CA trae su ficha ya
@@ -233,7 +241,7 @@ const IDIOMA_ORIGEN = 'es';
 const ENCABEZADO = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 const esLineaTabla = (l) => /^\s*\|/.test(l);
 // Las marcas de sección que leen los scripts (identificadores: no se traducen).
-export const MARCAS_SECCION = Object.freeze(['matriz', 'evidencia', 'veredicto']);
+export const MARCAS_SECCION = Object.freeze(['matriz', 'evidencia', 'veredicto', 'tras-merge']);
 const MARCA_SECCION = /<!--\s*sdd-seccion:\s*([a-z-]+)\s*-->/g;
 // Centinela con el que la marca sobrevive a lineasVisibles (que borra los
 // comentarios) y sigue sin contar dentro de un bloque de código.
@@ -287,7 +295,7 @@ export function seccionesLedger(texto) {
 
 const cacheTitulos = new Map();
 
-// { matriz, evidencia, veredicto, cabeceraEvidencia } de la plantilla del ledger
+// { matriz, evidencia, veredicto, trasMerge, cabeceraEvidencia } de la plantilla del ledger
 // del idioma (core/templates/<idioma>/artefactos/SPEC.ledger.md; si no existe, la
 // de `es`). El título de cada sección es el de la única sección de la plantilla
 // que lleva su marca. Sin la marca, o con la marca en más de una sección, el
@@ -306,6 +314,7 @@ export function titulosLedger(idioma = IDIOMA_ORIGEN) {
     matriz: unica('matriz')?.titulo ?? null,
     evidencia: evidencia?.titulo ?? null,
     veredicto: unica('veredicto')?.titulo ?? null,
+    trasMerge: unica('tras-merge')?.titulo ?? null,
     cabeceraEvidencia: evidencia?.tablas[0]?.cabecera ?? [],
   };
   cacheTitulos.set(idioma, titulos);
@@ -365,15 +374,151 @@ export function leerLedger(texto, idioma = IDIOMA_ORIGEN) {
       };
     }
   }
-  return { matriz, evidencia, errores, columnasEvidencia: t.cabeceraEvidencia, veredictos: veredictosDe(secs, lineas, t) };
+  return {
+    matriz, evidencia, errores, columnasEvidencia: t.cabeceraEvidencia, veredictos: veredictosDe(secs, lineas, t),
+    trasMerge: trasMergeDe(secs, lineas, t),
+  };
+}
+
+// --- Pasos tras el merge y sus casillas (ADR-023 §1, §2; SPEC-037) ---
+//
+// Una casilla es una línea de lista de la sección «tras-merge» con esta forma:
+//   - [ ] CA-4 (`desde 2026-12-20`) — texto libre
+// `[ ]`, `[x]` o `[X]`; el id del CA, con o sin negrita; opcional, entre
+// paréntesis, el token `desde AAAA-MM-DD` entre backticks; detrás, texto libre.
+// Las demás líneas de la sección (y lo que va en comentarios o en bloques de
+// código) no son casillas.
+const CASILLA = /^\s*[-*+]\s+\[([ xX])\]\s+(?:\*\*)?(CA-M?\d+)(?![\w-])(?:\*\*)?(.*)$/;
+
+function casillaDe(linea, numero) {
+  const m = linea.match(CASILLA);
+  if (!m) return null;
+  const tokens = [...(m[3].match(/^\s*\(([^)]*)\)/)?.[1] ?? '').matchAll(/`([^`]*)`/g)].map((x) => x[1].trim());
+  const desde = tokens.find((x) => /^desde(\s|$)/.test(x));
+  return { ca: m[2], marcada: m[1] !== ' ', desde: desde === undefined ? null : desde.slice('desde'.length).trim(), linea: numero };
+}
+
+// { titulo, seccion, casillas }: `seccion` dice si el ledger trae la sección.
+function trasMergeDe(secs, lineas, t) {
+  const sec = t.trasMerge ? secs.filter((s) => s.titulo === t.trasMerge) : [];
+  const casillas = [];
+  for (const s of sec) {
+    for (let i = s.desde; i < s.hasta; i++) {
+      const c = casillaDe(lineas[i], i + 1);
+      if (c) casillas.push(c);
+    }
+  }
+  return { titulo: t.trasMerge, seccion: sec.length > 0, casillas };
+}
+
+// ¿Es el CA un paso tras el merge? Un CA [manual] con `bloquea-hecho: no` (ADR-023 §1).
+export const esPaso = (ca) => ca.manual && !ca.bloqueaHecho;
+
+// La fecha de la última entrada `hecho` del historial (AAAA-MM-DD), o null.
+export function fechaHecho(historial) {
+  const h = (historial ?? []).filter((x) => x?.estado === 'hecho').at(-1);
+  return h?.fecha === undefined || h.fecha === null ? null : String(h.fecha);
+}
+
+// Los pasos tras el merge de una spec, en el orden de la spec (ADR-023 §1, §2):
+//   [{ spec, ca, titulo, ejecuta, orden, abierto, casilla, fecha, dependeDe, dependenciasAbiertas }]
+// `abierto`: no está cerrado en la matriz (estadoCierra), también sin fila o sin
+// matriz. `casilla`: { marcada, desde, linea } o null. `fecha`: la fecha efectiva,
+// el `desde` válido de su casilla o, sin él, la de la última entrada `hecho` del
+// historial. `dependenciasAbiertas`: las de `depende-de` que no están cerradas.
+export function pasosTrasMerge(cas, ledger, historial = [], spec = null) {
+  const hecho = fechaHecho(historial);
+  const casillas = ledger.trasMerge?.casillas ?? [];
+  return cas.filter(esPaso).map((ca) => {
+    const c = casillas.find((x) => x.ca === ca.id) ?? null;
+    const desde = c?.desde && FECHA.test(c.desde) ? c.desde : null;
+    return {
+      spec, ca: ca.id, titulo: ca.titulo, ejecuta: ca.ejecuta, orden: cas.indexOf(ca),
+      abierto: !caCerrado(ledger, ca.id),
+      casilla: c ? { marcada: c.marcada, desde: c.desde, linea: c.linea } : null,
+      fecha: desde ?? hecho,
+      dependeDe: ca.dependeDe,
+      dependenciasAbiertas: ca.dependeDe.filter((d) => !caCerrado(ledger, d)),
+    };
+  });
+}
+
+// Ordena pasos (de una o varias specs) como pide ADR-023 §1: un paso va siempre
+// detrás de los pasos de la lista de los que depende; después, por fecha
+// efectiva, por id de spec y por el orden del CA en la spec. Sin fecha, al final.
+export function ordenarPasos(pasos) {
+  const clave = (p) => `${p.spec ?? ''}\u0000${p.ca}`;
+  const enLista = new Set(pasos.map(clave));
+  const antes = (a, b) => {
+    const fa = a.fecha ?? '￿';
+    const fb = b.fecha ?? '￿';
+    if (fa !== fb) return fa < fb ? -1 : 1;
+    const sa = a.spec ?? '';
+    const sb = b.spec ?? '';
+    if (sa !== sb) return sa < sb ? -1 : 1;
+    return a.orden - b.orden;
+  };
+  const pendientes = [...pasos];
+  const hechos = new Set();
+  const out = [];
+  while (pendientes.length) {
+    const listos = pendientes.filter((p) => (p.dependenciasAbiertas ?? [])
+      .map((d) => `${p.spec ?? ''}\u0000${d}`).every((k) => !enLista.has(k) || hechos.has(k)));
+    // Un ciclo de depende-de (ya es un error de valida.mjs) no deja a nadie listo:
+    // entonces se toma el primero por fecha, para no perder ningún paso.
+    const siguiente = (listos.length ? listos : pendientes).sort(antes)[0];
+    pendientes.splice(pendientes.indexOf(siguiente), 1);
+    hechos.add(clave(siguiente));
+    out.push(siguiente);
+  }
+  return out;
+}
+
+// Errores de las casillas de un ledger de una spec del modelo (ADR-023 §2):
+//   [{ ca, linea, codigo, vars }] con codigo casilla-ca-inexistente |
+//   casilla-bloquea | casilla-no-manual | casilla-repetida | casilla-no-coincide |
+//   casilla-desde. No para en el primero.
+export function erroresCasillas(cas, ledger) {
+  const porId = new Map(cas.map((c) => [c.id, c]));
+  const casillas = ledger.trasMerge?.casillas ?? [];
+  const errores = [];
+  for (const c of casillas) {
+    const err = (codigo, vars = {}) => errores.push({ ca: c.ca, linea: c.linea, codigo, vars });
+    const ca = porId.get(c.ca);
+    if (!ca) err('casilla-ca-inexistente');
+    else if (!ca.manual) err('casilla-no-manual');
+    else if (ca.bloqueaHecho) err('casilla-bloquea');
+    else {
+      const cerrado = caCerrado(ledger, c.ca);
+      if (c.marcada !== cerrado) {
+        err('casilla-no-coincide', {
+          marca: c.marcada ? '[x]' : '[ ]', esperada: cerrado ? '[x]' : '[ ]', celda: filasDe(ledger, c.ca)[0]?.celda ?? '',
+        });
+      }
+    }
+    if (c.desde !== null && !FECHA.test(c.desde)) err('casilla-desde', { valor: c.desde });
+  }
+  for (const [id, repetidas] of agrupar(casillas, (c) => c.ca)) {
+    if (repetidas.length > 1) {
+      errores.push({ ca: id, linea: repetidas[1].linea, codigo: 'casilla-repetida', vars: { lineas: repetidas.map((c) => c.linea).join(', ') } });
+    }
+  }
+  return errores;
+}
+
+// Pasos abiertos sin casilla (ADR-023 §2, la guarda de `hecho`): ids, en el orden de la spec.
+export function pasosSinCasilla(cas, ledger) {
+  const conCasilla = new Set((ledger.trasMerge?.casillas ?? []).map((c) => c.ca));
+  return pasosTrasMerge(cas, ledger).filter((p) => p.abierto && !conCasilla.has(p.ca)).map((p) => p.ca);
 }
 
 // --- Cabecera del veredicto (ADR-020 §6, SPEC-033 CA-2) ---
 //
 // Una línea `**TIPO — AAAA-MM-DD — firma**` y, detrás, entre paréntesis, tokens
-// entre backticks: `commit <SHA>` y, en una ronda acotada, `acotada`. TIPO,
-// `commit` y `acotada` son identificadores (no se traducen). Los veredictos se
-// añaden arriba: el primero de la sección es el vigente.
+// entre backticks: `commit <SHA>` y, en una ronda acotada, `acotada`; en una
+// ronda tardía (ADR-023 §3, SPEC-038 CA-2), `tardia`. TIPO, `commit`, `acotada`
+// y `tardia` son identificadores (no se traducen). Los veredictos se añaden
+// arriba: el primero de la sección es el vigente.
 export const TIPOS_VEREDICTO = Object.freeze(['GREEN', 'RED', 'PARCIAL']);
 const INICIO_VEREDICTO = new RegExp(`^\\*\\*(${TIPOS_VEREDICTO.join('|')}) — `);
 const FORMA_VEREDICTO = /^\*\*([A-Z]+) — (.+?) — (.+?)\*\*(.*)$/;
@@ -387,7 +532,7 @@ function veredictosDe(secs, lineas, t) {
     const l = lineas[i].trim();
     const inicio = l.match(INICIO_VEREDICTO);
     if (!inicio) continue;
-    const v = { tipo: inicio[1], fecha: null, firma: null, commit: null, acotada: false, linea: i + 1, forma: false, valorCommit: null, texto: l };
+    const v = { tipo: inicio[1], fecha: null, firma: null, commit: null, acotada: false, tardia: false, linea: i + 1, forma: false, valorCommit: null, texto: l };
     const m = l.match(FORMA_VEREDICTO);
     if (m) {
       v.forma = true;
@@ -400,15 +545,20 @@ function veredictosDe(secs, lineas, t) {
         if (COMMIT.test(v.valorCommit)) v.commit = v.valorCommit;
       }
       v.acotada = tokens.includes('acotada');
+      v.tardia = tokens.includes('tardia');
     }
     out.push(v);
   }
   return out;
 }
 
-const publico = ({ tipo, fecha, firma, commit, acotada, linea }) => ({ tipo, fecha, firma, commit, acotada, linea });
+// `tardia` solo aparece cuando la cabecera lleva el token (SPEC-038 CA-2.1): así
+// la forma del veredicto que no es de ronda tardía no cambia (SPEC-033 CA-2.2).
+const publico = ({ tipo, fecha, firma, commit, acotada, tardia, linea }) =>
+  ({ tipo, fecha, firma, commit, acotada, ...(tardia ? { tardia } : {}), linea });
 
-// El veredicto vigente de un ledger (texto): { tipo, fecha, firma, commit, acotada, linea } o null.
+// El veredicto vigente de un ledger (texto): { tipo, fecha, firma, commit, acotada,
+// tardia?, linea } o null. `tardia: true` si es de una ronda tardía.
 export function leerVeredicto(texto, idioma = IDIOMA_ORIGEN) {
   return veredictoVigente(leerLedger(texto, idioma));
 }
@@ -419,18 +569,24 @@ export function veredictoVigente(ledger) {
   return v ? publico(v) : null;
 }
 
-// Errores de las cabeceras de PARCIAL (CA-2.3): { linea, codigo, vars } con codigo
-// veredicto-forma | veredicto-fecha | veredicto-firma | veredicto-commit. GREEN y
-// RED no se exigen con este formato (no rompe ledgers antiguos).
-export function erroresVeredicto(ledger) {
+// Errores de las cabeceras de PARCIAL y de ronda tardía (SPEC-033 CA-2.3, SPEC-038
+// CA-2.3): { linea, codigo, vars } con codigo veredicto-forma | veredicto-fecha |
+// veredicto-firma | veredicto-commit | veredicto-tardia-acotada |
+// veredicto-tardia-estado. Una cabecera con `tardia` se valida como la del
+// PARCIAL; además no va con `acotada` y solo vale si la spec está en `hecho`
+// (`estadoSpec`, el de su frontmatter). GREEN y RED sin `tardia` no se exigen con
+// este formato (no rompe ledgers antiguos).
+export function erroresVeredicto(ledger, estadoSpec) {
   const errores = [];
   for (const v of ledger.veredictos ?? []) {
-    if (v.tipo !== 'PARCIAL') continue;
+    if (v.tipo !== 'PARCIAL' && !v.tardia) continue;
     const err = (codigo, vars = {}) => errores.push({ linea: v.linea, codigo, vars: { tipo: v.tipo, ...vars } });
     if (!v.forma) { err('veredicto-forma', { texto: v.texto }); continue; }
     if (!FECHA.test(v.fecha)) err('veredicto-fecha', { valor: v.fecha });
     if (v.firma !== FIRMA_VEREDICTO) err('veredicto-firma', { valor: v.firma, firma: FIRMA_VEREDICTO });
     if (!v.commit) err('veredicto-commit', { valor: v.valorCommit ?? '' });
+    if (v.tardia && v.acotada) err('veredicto-tardia-acotada');
+    if (v.tardia && estadoSpec !== 'hecho') err('veredicto-tardia-estado', { estado: estadoSpec ?? '' });
   }
   return errores;
 }
@@ -654,4 +810,53 @@ export function compararRonda(cas, enV, hoy) {
     }
   });
   return { motivos, pendientes, nuevas: filasHoy.slice(filasV.length) };
+}
+
+// --- Ronda tardía (ADR-023 §3; SPEC-038 CA-1) ---
+
+// Compara el ledger en P, el primer commit que trae el veredicto vigente (`enP`), con el ledger de trabajo (`hoy`), los dos de leerLedger,
+// para una spec en `hecho`. Devuelve
+//   { motivos: [{ codigo, ...vars }], pendientes: [pasos abiertos en P, en el
+//     orden de la spec], nuevas: [filas de evidencia nuevas] }.
+// ADR-023 §3, puntos 4 a 6 (sin git): las filas de la matriz de los CA que en P no
+// eran pasos abiertos no cambian, no se añaden ni se borran filas, en P había al
+// menos un paso abierto, la evidencia solo crece y cada fila nueva es de un paso
+// abierto en P. Un paso abierto puede cambiar como quiera (a ✅, a n-a…): eso lo
+// juzga el verificador. Qué commit es cada fila nueva lo comprueba quien llama.
+export function compararRondaTardia(cas, enP, hoy) {
+  const motivos = [];
+  for (const [nombre, l] of [['P', enP], ['hoy', hoy]]) {
+    for (const e of l.errores) motivos.push({ codigo: 'ledger', donde: nombre, error: e.codigo, ...e.vars });
+  }
+  if (!enP.matriz || !hoy.matriz) return { motivos, pendientes: [], nuevas: [] };
+
+  const pasos = new Set(cas.filter(esPaso).map((c) => c.id));
+  const abiertos = cas.filter((c) => pasos.has(c.id) && !caCerrado(enP, c.id)).map((c) => c.id);
+  if (!abiertos.length) motivos.push({ codigo: 'tardia-nada-abierto' });
+
+  // La matriz: mismas filas; las que no eran pasos abiertos en P, idénticas.
+  const idsP = enP.matriz.filas.map((f) => f.id);
+  for (const f of enP.matriz.filas) {
+    const ahora = filasDe(hoy, f.id);
+    if (!ahora.length) motivos.push({ codigo: 'tardia-fila-borrada', ca: f.id });
+    else if (!abiertos.includes(f.id) && !mismasCeldas(f.celdas, ahora[0].celdas)) {
+      motivos.push({ codigo: 'tardia-fila-cambiada', ca: f.id, antes: f.celdas.join(' | '), ahora: ahora[0].celdas.join(' | ') });
+    }
+  }
+  for (const f of hoy.matriz.filas.filter((x) => !idsP.includes(x.id))) motivos.push({ codigo: 'tardia-fila-nueva', ca: f.id });
+
+  // La evidencia: las filas de P, iguales y en el mismo orden, delante de las nuevas.
+  const filasP = enP.evidencia?.filas ?? [];
+  const filasHoy = hoy.evidencia?.filas ?? [];
+  filasP.forEach((f, i) => {
+    if (!filasHoy[i] || !mismasCeldas(f.celdas, filasHoy[i].celdas)) {
+      motivos.push({ codigo: 'tardia-evidencia-cambiada', ca: f.ca, fila: f.celdas.join(' | ') });
+    }
+  });
+  const nuevas = filasHoy.slice(filasP.length);
+  for (const f of nuevas) {
+    if (abiertos.includes(f.ca)) continue;
+    motivos.push({ codigo: pasos.has(f.ca) ? 'tardia-evidencia-cerrado' : 'tardia-evidencia-no-paso', ca: f.ca, linea: f.linea });
+  }
+  return { motivos, pendientes: abiertos, nuevas };
 }

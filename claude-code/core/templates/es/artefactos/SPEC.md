@@ -24,6 +24,10 @@ observa y qué valor se espera; una por entorno, con la etiqueta detrás de la c
 precondiciones, consentimiento, manos, cuando (codigo o tras-merge) y depende-de. En un CA sin la
 marca solo se admiten bloquea-hecho (por defecto, sí) y depende-de. La ficha termina en la primera
 línea que no tiene su forma. Dentro de un comentario o de un bloque de código, la marca no cuenta.
+Un CA que no se puede observar antes del merge es posmerge desde que se escribe: [manual], con
+cuando: tras-merge y bloquea-hecho: no, y su comprobacion dice qué se observa, qué hay que esperar y
+desde qué suceso (ADR-023). Un CA no lleva pasos condicionales («si está a mano»): un paso opcional
+va como CA aparte, [manual] y con bloquea-hecho: no (ADR-023).
 Ejemplo:
 
 - **CA-2** [manual]: Dado … cuando … entonces …

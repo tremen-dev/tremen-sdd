@@ -1,7 +1,7 @@
 {
-  "version": "0.6.0",
-  "commit": "902764f33643ef08e8aa418360b7b66ec6a763ca",
+  "version": "0.6.1",
+  "commit": "0c2224a7e0343aa9f78bb6c3d90da69ab9b9ebe4",
   "harness": "claude-code",
-  "fecha": "2026-12-14T14:52:02.000Z",
+  "fecha": "2026-12-15T19:52:40.000Z",
   "sucio": false
 }
