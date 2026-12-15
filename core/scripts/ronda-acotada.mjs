@@ -10,7 +10,7 @@
 // SPEC-038 CA-1): sin frontera de diff y sin `--desde`. La referencia es P, el
 // primer commit de la historia del ledger alcanzable desde HEAD cuyo ledger trae
 // el veredicto vigente (un GREEN o uno de ronda tardía); la spec es la de P byte a
-// byte y cada fila nueva de evidencia se produjo sobre un commit en el que la
+// byte, en HEAD y en el árbol de trabajo, y cada fila nueva de evidencia se produjo sobre un commit en el que la
 // spec ya estaba en `hecho`.
 //
 // La frontera es mecánica: el ledger de la spec, `_qa/<id>/` bajo el directorio
@@ -20,6 +20,7 @@
 // el lector único, core/lib/ca-manual.mjs; aquí solo hay git y rutas.
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { esEntrypoint, exigirProyectoSdd } from '../lib/entrypoint.mjs';
 import { idiomaDesde, resolverIdioma } from '../lib/idioma.mjs';
@@ -295,6 +296,27 @@ function primerosConVeredicto({ gitTop, oid, ledgerRel, ledgerEn }, texto) {
   return { primeros: primeros.sort((a, b) => (a.commit < b.commit ? -1 : 1)), ilegibles };
 }
 
+// El motivo por el que la spec no es la de P (`commit`), o null si lo es (SPEC-040 CA-3).
+//   - P y HEAD: los bytes commiteados, es decir, el mismo blob. El modo no cuenta.
+//   - El árbol de trabajo: el contenido que git commitearía. `git diff <blob> -- <ruta>`
+//     aplica la conversión de fin de línea y no mira el índice, así que ve el cambio
+//     aunque esté marcado `skip-worktree` o conserve tamaño y fecha. Se da el blob por
+//     su id: con `<commit>:<ruta>`, git compara también el modo.
+//     Con `core.autocrlf` y la spec commiteada en CRLF, git no la convierte al
+//     commitearla, pero ese `git diff` sí: por eso los mismos bytes valen siempre.
+// Si git no puede compararla, no se sabe: la ronda no es admisible.
+function specFrenteAP({ gitTop, oid, spec, specRel }, commit) {
+  const enP = oid(commit, specRel);
+  if (!enP) return 'tardia-spec-sin-p';
+  if (oid('HEAD', specRel) !== enP) return 'tardia-spec-cambiada';
+  const cambios = ficherosCambiados(gitTop, enP, '--', specRel);
+  if (!cambios) return 'tardia-spec-sin-comparar';
+  return cambios.length && blobDe(fs.readFileSync(spec), enP.length) !== enP ? 'tardia-spec-cambiada' : null;
+}
+// El id que git da a un blob con estos bytes, sin convertir nada. `largo`: el de los
+// ids del repo (40 en sha1, 64 en sha256).
+const blobDe = (bytes, largo) => crypto.createHash(largo === 64 ? 'sha256' : 'sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+
 // La ronda tardía (ADR-023 §3), para una spec en `hecho`. Lista todos los motivos.
 function evaluarTardia({ resultado, desde, repo, cas }) {
   const { motivos } = resultado;
@@ -328,11 +350,9 @@ function evaluarTardia({ resultado, desde, repo, cas }) {
   if (hoy.veredictos[0]?.texto !== vigente.texto) motivos.push({ codigo: 'tardia-veredicto-cambiado', commit: resultado.parcial });
 
   for (const { commit } of primeros) {
-    // Punto 3: la spec es la de P, byte a byte (lo commiteado y lo que no). Si git
-    // no puede compararla, no se sabe: la ronda no es admisible.
-    const cambios = ficherosCambiados(gitTop, commit, '--', specRel);
-    if (!cambios) motivos.push({ codigo: 'tardia-spec-sin-comparar', spec: specRel, commit });
-    else if (cambios.length) motivos.push({ codigo: 'tardia-spec-cambiada', spec: specRel, commit });
+    // Punto 3: la spec es la de P, byte a byte, en HEAD y en el árbol de trabajo.
+    const codigo = specFrenteAP(repo, commit);
+    if (codigo) motivos.push({ codigo, spec: specRel, commit });
   }
   // Puntos 4 a 6: matriz y evidencia contra P, del lector.
   compararConTodos({ resultado, primeros, comparar: compararRondaTardia, cas, hoy });

@@ -166,6 +166,7 @@
   "ronda.motivo.tardia-sin-p": "ningún commit de la historia del ledger alcanzable desde HEAD trae como vigente el veredicto de HEAD: no hay base P para la matriz y la evidencia.",
   "ronda.motivo.tardia-veredicto-cambiado": "el veredicto vigente cambió desde P ({commit}) en el ledger de trabajo: la ronda no admite reescribir el veredicto del que parte.",
   "ronda.motivo.tardia-spec-cambiada": "la spec {spec} cambió desde P ({commit}): tras el cierre, el contrato no cambia (ADR-023 §3).",
+  "ronda.motivo.tardia-spec-sin-p": "la spec {spec} no está en P ({commit}): el commit del cierre no la incluye, así que no se sabe si es la que se cerró (ADR-023 §3).",
   "ronda.motivo.tardia-spec-sin-comparar": "git no ha podido comparar la spec {spec} con la de P ({commit}): sin saber si cambió tras el cierre, la ronda no es admisible (ADR-023 §3).",
   "ronda.motivo.tardia-nada-abierto": "en el ledger de P no había ningún paso abierto: no hay nada pendiente que juzgar.",
   "ronda.motivo.tardia-fila-borrada": "la fila de {ca} de la matriz ya no está en el ledger: la ronda tardía no añade ni borra filas.",
