@@ -110,6 +110,7 @@ Actualizado: 2026-12-15
 | Spec | Estado | Último cambio |
 |---|---|---|
 | SPEC-035 — estado-mjs-acepta-el-id-del-artefacto-y-explica-su-uso | hecho | 2026-12-14 (sdd-verificador) |
+| SPEC-039 — los-tests-del-changelog-buscan-la-seccion-de-su-entrada-y-se-abre-0-6-1 | aprobada | 2026-12-15 (Alberto Fojo) |
 
 ## ADRs
 
@@ -143,4 +144,4 @@ Actualizado: 2026-12-15
 
 - hecho: 35
 - bloqueada: 1
-- aprobada: 2
+- aprobada: 3
