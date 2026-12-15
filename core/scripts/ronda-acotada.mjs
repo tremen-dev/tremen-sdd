@@ -35,7 +35,7 @@ import {
 export const COMANDOS_GIT = Object.freeze(['rev-parse', 'merge-base', 'diff', 'show', 'rev-list']);
 const SHA = /^[0-9a-f]{7,40}$/i;
 
-function git(args, cwd) {
+function git(args, cwd, env = {}) {
   if (!COMANDOS_GIT.includes(args[0])) throw new Error(`ronda-acotada: subcomando de git no permitido: ${args[0]}`);
   const r = spawnSync('git', ['-c', 'core.quotepath=off', ...args], {
     cwd,
@@ -43,7 +43,7 @@ function git(args, cwd) {
     windowsHide: true,
     maxBuffer: 256 * 1024 * 1024,
     // Sin locks opcionales: `git diff` no refresca el índice, así que no escribe.
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C', LANGUAGE: 'C' },
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C', LANGUAGE: 'C', ...env },
   });
   return { ok: !r.error && r.status === 0, out: r.stdout ?? '' };
 }
@@ -54,6 +54,9 @@ const nombres = (r) => r.out.split('\0').filter(Boolean);
 // escaparía de la frontera. `--no-relative`: con `diff.relative` y el proyecto
 // en un subdirectorio del repo, git callaría lo de fuera del subdirectorio.
 const ficherosCambiados = (cwd, ...refs) => nombres(git(['diff', '--name-only', '-z', '--no-renames', '--no-relative', ...refs], cwd));
+// En `-- <ruta>`, git toma la ruta como un patrón (`[ab]`, `*`, `:!`). Con esto es
+// literal; las otras variables son incompatibles con ella si el entorno las trae.
+const RUTA_LITERAL = Object.freeze({ GIT_LITERAL_PATHSPECS: '1', GIT_GLOB_PATHSPECS: '0', GIT_NOGLOB_PATHSPECS: '0', GIT_ICASE_PATHSPECS: '0' });
 const commitDe = (ref, cwd) => {
   if (!ref || ref.startsWith('-')) return null;
   const r = git(['rev-parse', '--verify', '-q', `${ref}^{commit}`], cwd);
@@ -102,6 +105,7 @@ export function evaluarRonda(rutaSpec, desde) {
     motivos.push({ codigo: 'sin-repo' });
     return { ...resultado, admisible: false };
   }
+  if (tipo === 'tardia') return evaluarTardia({ resultado, desde, raizGit: top.out.replace(/\r?\n$/, ''), spec, cas, idioma });
   const raizGit = fs.realpathSync(top.out.trim());
   const rel = (p) => path.relative(raizGit, p).split(path.sep).join('/');
   const ledger = rutaLedger(spec);
@@ -114,9 +118,6 @@ export function evaluarRonda(rutaSpec, desde) {
     const r = git(['show', `${commit}:${ledgerRel}`], raiz);
     return r.ok ? leerLedger(r.out, idioma) : null;
   };
-  if (tipo === 'tardia') {
-    return evaluarTardia({ resultado, desde, raiz, cas, ledger, ledgerEn, idioma, specRel: rel(spec) });
-  }
 
   // CA-3.1: H sale del veredicto PARCIAL vigente del ledger en HEAD (CA-2).
   const enHead = ledgerEn('HEAD');
@@ -201,8 +202,8 @@ export function evaluarRonda(rutaSpec, desde) {
 // los commits que cambian el ledger, los únicos que pueden ser el primero; la
 // segunda añade los merges (`--parents`), que hacen falta para saber quién
 // desciende de quién, con los antepasados delante (`--topo-order --reverse`).
-function primerosConVeredicto({ raiz, ledgerRel, ledgerEn, texto }) {
-  const historia = (...opciones) => git(['rev-list', '--full-history', ...opciones, 'HEAD', '--', ledgerRel], raiz).out.split('\n').filter(Boolean);
+function primerosConVeredicto({ gitTop, ledgerRel, ledgerEn, texto }) {
+  const historia = (...opciones) => gitTop('rev-list', '--full-history', ...opciones, 'HEAD', '--', ledgerRel).out.split('\n').filter(Boolean);
   const cambian = new Set(historia());
   const desciende = new Set(); // commits que traen el veredicto o descienden de uno que lo trae
   const primeros = [];
@@ -219,8 +220,27 @@ function primerosConVeredicto({ raiz, ledgerRel, ledgerEn, texto }) {
 }
 
 // La ronda tardía (ADR-023 §3), para una spec en `hecho`. Lista todos los motivos.
-function evaluarTardia({ resultado, desde, raiz, cas, ledger, ledgerEn, idioma, specRel }) {
+//
+// Todo git corre aquí en la raíz del repo git (`gitTop`), no en la del proyecto
+// (F-V-2): git resuelve `-- <ruta>` desde el directorio en el que corre y
+// `<commit>:<ruta>` desde la raíz del repo. Con el proyecto en un subdirectorio, la
+// misma ruta no vale para las dos formas, y la que no casa no da error: no ve nada.
+// Las rutas salen de las dos rutas reales nativas: en un sistema de ficheros que no
+// distingue mayúsculas, git sí las distingue.
+function evaluarTardia({ resultado, desde, raizGit, spec, cas, idioma }) {
   const { motivos } = resultado;
+  const top = fs.realpathSync.native(raizGit);
+  const gitTop = (...args) => git(args, top, RUTA_LITERAL);
+  const specReal = fs.realpathSync.native(spec);
+  const ledger = rutaLedger(specReal);
+  const rel = (p) => path.relative(top, p).split(path.sep).join('/');
+  const specRel = rel(specReal);
+  const ledgerRel = rel(ledger);
+  resultado.ledger = ledgerRel;
+  const ledgerEn = (commit) => {
+    const r = gitTop('show', `${commit}:${ledgerRel}`);
+    return r.ok ? leerLedger(r.out, idioma) : null;
+  };
   const fin = () => ({ ...resultado, admisible: motivos.length === 0 });
   // `--desde` no aplica: no hay commit verificado ni frontera.
   if (desde !== undefined) motivos.push({ codigo: 'tardia-desde', desde: desde ?? '' });
@@ -228,14 +248,14 @@ function evaluarTardia({ resultado, desde, raiz, cas, ledger, ledgerEn, idioma, 
   // Punto 2: el veredicto vigente del ledger en HEAD es un GREEN o uno de ronda tardía.
   const enHead = ledgerEn('HEAD');
   const vigente = enHead?.veredictos[0] ?? null;
-  if (!enHead) motivos.push({ codigo: 'tardia-ledger-sin-head', ledger: resultado.ledger });
+  if (!enHead) motivos.push({ codigo: 'tardia-ledger-sin-head', ledger: ledgerRel });
   else if (!vigente) motivos.push({ codigo: 'tardia-sin-veredicto' });
   else if (vigente.tipo !== 'GREEN' && !vigente.tardia) motivos.push({ codigo: 'tardia-vigente', tipo: vigente.tipo, linea: vigente.linea });
   if (!vigente || (vigente.tipo !== 'GREEN' && !vigente.tardia)) return { ...resultado, admisible: false };
 
   // P: el primer commit de la historia del ledger que trae ese veredicto. Si hay
   // varios paralelos, la ronda tiene que cumplir las condiciones contra todos.
-  const primeros = primerosConVeredicto({ raiz, ledgerRel: resultado.ledger, ledgerEn, texto: vigente.texto });
+  const primeros = primerosConVeredicto({ gitTop, ledgerRel, ledgerEn, texto: vigente.texto });
   if (!primeros.length) {
     motivos.push({ codigo: 'tardia-sin-p' });
     return { ...resultado, admisible: false };
@@ -249,8 +269,11 @@ function evaluarTardia({ resultado, desde, raiz, cas, ledger, ledgerEn, idioma, 
   const pendientes = new Set();
   const deP = new Map(); // motivos contra cada P, sin repetir
   for (const { commit, ledger: enP } of primeros) {
-    // Punto 3: la spec es la de P, byte a byte (lo commiteado y lo que no).
-    if (ficherosCambiados(raiz, commit, '--', specRel).length) motivos.push({ codigo: 'tardia-spec-cambiada', spec: specRel, commit });
+    // Punto 3: la spec es la de P, byte a byte (lo commiteado y lo que no). Si git
+    // no puede compararla, no se sabe: la ronda no es admisible.
+    const dif = gitTop('diff', '--name-only', '-z', '--no-renames', '--no-relative', commit, '--', specRel);
+    if (!dif.ok) motivos.push({ codigo: 'tardia-spec-sin-comparar', spec: specRel, commit });
+    else if (nombres(dif).length) motivos.push({ codigo: 'tardia-spec-cambiada', spec: specRel, commit });
     // Puntos 4 a 6: matriz y evidencia contra P, del lector.
     const r = compararRondaTardia(cas, enP, hoy);
     for (const m of r.motivos) deP.set(JSON.stringify(m), m);
@@ -265,9 +288,9 @@ function evaluarTardia({ resultado, desde, raiz, cas, ledger, ledgerEn, idioma, 
   }
   // Punto 6: el Commit de cada fila nueva existe y en él la spec ya está en hecho.
   for (const fila of resultado.nuevas) {
-    const c = SHA.test(fila.commit) ? commitDe(fila.commit, raiz) : null;
+    const c = SHA.test(fila.commit) ? commitDe(fila.commit, top) : null;
     if (!c) { motivos.push({ codigo: 'commit-inexistente', ca: fila.ca, commit: fila.commit, linea: fila.linea }); continue; }
-    const enC = git(['show', `${c}:${specRel}`], raiz);
+    const enC = gitTop('show', `${c}:${specRel}`);
     const estado = enC.ok ? parseFrontmatter(enC.out).data.estado : null;
     if (!enC.ok) motivos.push({ codigo: 'tardia-commit-sin-spec', ca: fila.ca, commit: fila.commit, linea: fila.linea, spec: specRel });
     else if (estado !== 'hecho') motivos.push({ codigo: 'tardia-commit-no-hecho', ca: fila.ca, commit: fila.commit, linea: fila.linea, estado: estado ?? '' });
