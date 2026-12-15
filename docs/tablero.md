@@ -68,7 +68,7 @@ Actualizado: 2026-12-15
 | SPEC-032 — evidencia-de-ca-manuales-y-ronda-acotada | hecho | 2026-11-26 (sdd-verificador) |
 | SPEC-033 — roles-del-orquestador-y-del-verificador-en-el-modelo-de-ca-manual | hecho | 2026-12-14 (sdd-verificador) |
 | SPEC-037 — pasos-tras-el-merge-casillas-del-ledger-tablero-y-sdd-como-vamos | hecho | 2026-12-15 (sdd-verificador) |
-| SPEC-038 — evidencia-tardia-en-una-spec-en-hecho-y-su-pr-de-cierre | aprobada | 2026-12-14 (Alberto Fojo) |
+| SPEC-038 — evidencia-tardia-en-una-spec-en-hecho-y-su-pr-de-cierre | hecho | 2026-12-15 (sdd-verificador) |
 
 ## EPIC-009 — trabajo-en-paralelo-e-integracion (borrador)
 
@@ -142,6 +142,6 @@ Actualizado: 2026-12-15
 
 ## Resumen
 
-- hecho: 36
+- hecho: 37
 - bloqueada: 1
-- aprobada: 2
+- aprobada: 1
