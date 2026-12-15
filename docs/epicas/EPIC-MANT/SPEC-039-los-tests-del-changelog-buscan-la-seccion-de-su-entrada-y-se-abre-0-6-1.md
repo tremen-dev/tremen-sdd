@@ -2,11 +2,12 @@
 id: SPEC-039
 tipo: spec
 epica: EPIC-MANT
-estado: aprobada
+estado: en-progreso
 aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-12-15, por: sdd-arquitecto}
   - {estado: aprobada, fecha: 2026-12-15, por: Alberto Fojo}
+  - {estado: en-progreso, fecha: 2026-12-15, por: sdd-implementador}
 ---
 # SPEC-039 — Los tests del CHANGELOG buscan la sección de su entrada y se abre 0.6.1
 

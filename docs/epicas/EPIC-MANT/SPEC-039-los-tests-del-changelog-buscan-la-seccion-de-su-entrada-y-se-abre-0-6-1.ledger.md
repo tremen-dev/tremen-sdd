@@ -17,8 +17,8 @@ epica: EPIC-MANT
 <!-- Un CA está ✅ solo cuando Implementado + Test + Verif. aplicables están en verde. Una salvedad no aceptada por una persona nunca es ✅ (RN-12 de tremen-sdd): queda en ⚠️ hasta que una persona la acepta. -->
 | CA | Implementado (fichero) | Test (fichero/caso) | Verif. | Estado |
 |---|---|---|---|---|
-| CA-1 | | | | ❌ |
-| CA-2 | | | | ❌ |
+| CA-1 | `tools/tests/_changelog.mjs` (`entradaDe`, `leerChangelog`, `conSeccionNueva`) | `tools/tests/changelog-localizador.test.mjs`: «CA-1.1 (a)», «CA-1.1 (b)», «CA-1.2 (c)», «CA-1.3 (d)», «CA-1.4 (e)», «CA-1.5 (f)» | | ❌ |
+| CA-2 | `tools/tests/changelog-spec-034.test.mjs`, `changelog-spec-035.test.mjs`, `changelog-spec-036.test.mjs` (función `entrada()` y su comentario; import del localizador) | los tres sobre el CHANGELOG real; `tools/tests/changelog-localizador.test.mjs`: «CA-2.4» (los ejecuta sobre el texto de CA-1 (b), con control negativo) | | ❌ |
 | CA-3 | | | | ❌ |
 | CA-4 | | | | ❌ |
 | CA-5 | | | | ❌ |
