@@ -5,7 +5,7 @@ Todas las novedades relevantes de este proyecto se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
-## [Sin publicar] — 0.6.1
+## [0.6.1] — 2026-12-15
 
 ### Añadido
 
@@ -39,6 +39,46 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   casillas. Las specs ya cerradas no se tocan. **Límite conocido en Kimi**: allí
   `sdd-como-vamos` no tiene shell y no puede ejecutar `tablero.mjs --stdout`
   (F-SPEC-037-4).
+
+- **La evidencia que llega tras el merge se registra sin reabrir la spec**
+  (SPEC-038, EPIC-008, ADR-023). Hasta ahora, un paso humano pendiente de una spec en
+  `hecho` no se podía cerrar: no había forma de juzgar su evidencia. Solo afecta a las
+  specs con algún CA `[manual]`; las demás no cambian.
+  - Es la **ronda tardía**. Con la spec en `hecho`, `ronda-acotada.mjs <spec>` dice si
+    cabe y qué pasos juzgar. Solo se admite si la spec es la misma que se cerró, no
+    cambian los CA que ya estaban cerrados y la tabla de evidencia solo crece. Cada fila
+    nueva tiene que ser de un paso abierto y apuntar a un commit en el que la spec ya
+    esté en `hecho`.
+  - El verificador juzga solo esos pasos, sin volver a pasar la suite, y firma con la
+    marca `tardia`: `` **GREEN — AAAA-MM-DD — sdd-verificador** (`tardia`, `commit <SHA>`) ``.
+    La spec sigue en `hecho`. `valida.mjs` da error si la marca va junto a `acotada` o
+    en una spec que no está en `hecho`.
+  - Un paso que no se va a hacer pasa a `n-a` solo si el veredicto recoge la decisión de
+    una persona, con su nombre y la fecha.
+  - El orquestador lleva esa evidencia en un PR solo de documentos, desde la rama
+    `docs/tras-merge-SPEC-NNN` (o `docs/tras-merge-EPIC-NNN` para varias specs). El PR de
+    la spec ya no espera a los pasos tras el merge.
+
+  **Al actualizar**: no hay que tocar nada.
+
+### Corregido
+
+- **La ronda acotada ya no admite evidencia sin comprobar y funciona en un
+  subdirectorio** (SPEC-040, EPIC-FIX). `ronda-acotada.mjs` dice al verificador si puede
+  juzgar solo los CA manuales pendientes en vez de repetir la verificación completa.
+  Fallaba así **en la 0.6.0**, la primera versión que lo trae:
+  - con ramas fusionadas y un commit fechado antes que su padre (un reloj desfasado),
+    podía tomar como antigua una fila de evidencia nueva y admitir la ronda sin
+    comprobarla;
+  - si `git diff` fallaba, por ejemplo con el índice corrupto, lo leía como «sin cambios»
+    y podía admitir la ronda con código modificado;
+  - con el proyecto en un subdirectorio del repo de git, la ronda no se admitía nunca y
+    había que repetir la verificación completa.
+
+  Ahora el commit de partida no depende de las fechas ni del orden de los merges, la
+  ronda funciona en un subdirectorio y, si git no puede comparar, no se admite y el
+  mensaje dice qué no se ha podido comparar. **Al actualizar**: no hay que tocar nada.
+  Solo afecta a las specs con algún CA `[manual]`.
 
 ## [0.6.0] — 2026-12-14
 

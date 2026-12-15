@@ -104,11 +104,9 @@ tipo: roadmap
     como spec propia para la siguiente versión. Hay que tocar `publica.mjs`, sus
     tests y el README generado. `docs/arquitectura.md` ya dice que la rama
     publicada lo contiene, y hoy no es cierto.
-  - **Tests de CHANGELOG atados a la primera sección** (EPIC-MANT): los de
-    SPEC-034, SPEC-035 y SPEC-036 exigen que su entrada esté en la primera
-    sección del fichero. Fallarán en cuanto se abra la sección sin publicar de la
-    siguiente versión. Hay que llevarlos a «la sección que contiene la entrada»,
-    como hace el de SPEC-029.
+  - **Tests de CHANGELOG atados a la primera sección** (EPIC-MANT): resuelto por
+    SPEC-039 (`hecho`): buscan la sección que contiene su entrada, así que abrir
+    la de la siguiente versión no los rompe.
   - La entrada más repetida (13, numeración entre ramas, 6 veces) la cubrió
     SPEC-028 (EPIC-FIX, ADR-018), en `hecho` y fusionada en `main` (PR #30),
     junto a SPEC-027 y SPEC-029 de la misma ola (PR #29 y #31).
