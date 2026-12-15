@@ -2,11 +2,14 @@
 id: SPEC-040
 tipo: spec
 epica: EPIC-FIX
-estado: aprobada
+estado: hecho
 aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-12-15, por: sdd-arquitecto}
   - {estado: aprobada, fecha: 2026-12-15, por: Alberto Fojo}
+  - {estado: en-progreso, fecha: 2026-12-15, por: sdd-implementador}
+  - {estado: en-revision, fecha: 2026-12-15, por: sdd-implementador}
+  - {estado: hecho, fecha: 2026-12-15, por: sdd-verificador}
 ---
 # SPEC-040 — La ronda acotada y la tardía calculan bien P y comparan la spec commiteada
 
