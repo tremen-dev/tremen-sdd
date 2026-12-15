@@ -61,7 +61,8 @@ export const CODIGO_F = ['', '```', '- [ ] CA-6', '```'];
 
 // Ledger de F. `estados`: la matriz ({ CA: celda }) o null (sin matriz).
 // `casillas`: líneas de la sección de casillas o null (sin la sección).
-export function ledgerF({ estados = ESTADOS_F, evidencia = EVIDENCIA_F, casillas = CASILLAS_F, codigo = CODIGO_F } = {}) {
+// `veredicto`: líneas de la sección del veredicto (SPEC-038; por defecto, vacía).
+export function ledgerF({ estados = ESTADOS_F, evidencia = EVIDENCIA_F, casillas = CASILLAS_F, codigo = CODIGO_F, veredicto = [] } = {}) {
   const filas = Object.entries(estados ?? {}).map(([ca, e]) => `| ${ca} | x.mjs | x.test.mjs | ok | ${e} |`);
   return [
     '---', 'id: SPEC-001', 'tipo: ledger', 'epica: EPIC-001', '---', '# Ledger — SPEC-001', '',
@@ -72,7 +73,7 @@ export function ledgerF({ estados = ESTADOS_F, evidencia = EVIDENCIA_F, casillas
     '| CA | Entorno | Ejecutó | Observado | Commit | Fecha | Notas |', '|---|---|---|---|---|---|---|', ...evidencia, '',
     ...(casillas === null ? [] : ['## Pendiente del humano tras el merge', '<!-- sdd-seccion: tras-merge -->',
       '<!-- comentario: - [ ] CA-6 no es una casilla -->', ...casillas, ...codigo, '']),
-    '## Veredicto del verificador', '<!-- sdd-seccion: veredicto -->', '',
+    '## Veredicto del verificador', '<!-- sdd-seccion: veredicto -->', ...veredicto, '',
     '## Salvedades / follow-ups', '',
   ].join('\n');
 }
