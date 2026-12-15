@@ -9,8 +9,8 @@ import path from 'node:path';
 import { REPO_ROOT } from '../checks/_util.mjs';
 
 // Variable de entorno con la ruta de otro CHANGELOG. Solo la usan los tests que
-// ejecutan los de cada spec sobre una fixture en un directorio temporal (SPEC-039
-// CA-2.4).
+// ejecutan los de CHANGELOG sobre una fixture en un directorio temporal (SPEC-039
+// CA-2.4 y CA-3.3).
 export const ENV_CHANGELOG = 'SDD_TEST_CHANGELOG';
 
 // «Cabecera de versión válida» (SPEC-029 CA-6.3): sin publicar o ya publicada.
@@ -115,4 +115,18 @@ export function conSeccionNueva(texto) {
   const i = texto.indexOf('\n## [');
   const nueva = '\n## [Sin publicar] — 9.9.9\n\n### Añadido\n\n- **Una novedad de prueba** (SPEC-999, EPIC-MANT). Solo para los tests.\n';
   return texto.slice(0, i) + nueva + texto.slice(i);
+}
+
+// Fixture de SPEC-039 CA-3.3: el texto tras publicar una versión y abrir la siguiente. Si
+// la primera sección está sin publicar, su cabecera pasa a la forma publicada; encima se
+// abre otra sin publicar con la versión siguiente. No fija ninguna versión: sale de la
+// primera cabecera del texto.
+export function conSiguienteVersion(texto) {
+  const i = texto.indexOf('\n## [') + 1;
+  const fin = texto.indexOf('\n', i);
+  const primera = cabeceraDeVersion(texto.slice(i, fin).trimEnd());
+  const [x, y, z] = primera.version.split('.').map(Number);
+  const publicada = primera.publicada ? primera.cabecera : `## [${primera.version}] — 2026-12-31`;
+  const nueva = `## [Sin publicar] — ${x}.${y}.${z + 1}\n\n### Añadido\n\n- **Una novedad de prueba** (SPEC-999, EPIC-MANT). Solo para los tests.\n\n`;
+  return texto.slice(0, i) + nueva + publicada + texto.slice(fin);
 }

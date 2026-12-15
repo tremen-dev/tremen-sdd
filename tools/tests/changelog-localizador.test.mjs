@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { leerChangelog, entradaDe, conSeccionNueva, ENV_CHANGELOG } from './_changelog.mjs';
+import { leerChangelog, entradaDe, conSeccionNueva, conSiguienteVersion, ENV_CHANGELOG } from './_changelog.mjs';
 
 // SPEC-039 CA-1: el localizador encuentra la entrada de una spec en la sección que la
 // contiene, sea o no la primera del fichero. Trabaja sobre texto en memoria: nunca
@@ -85,6 +85,20 @@ test('SPEC-039 CA-1.5 (f): con la cabecera de 0.6.0 sin fecha, falla nombrando l
   }
 });
 
+// Ejecuta un fichero de test tal cual, con el localizador leyendo `fichero`.
+function ejecutar(t, fichero) {
+  const env = { ...process.env, [ENV_CHANGELOG]: fichero };
+  delete env.NODE_TEST_CONTEXT;
+  return spawnSync(process.execPath, ['--test', '--test-reporter=tap', path.join(AQUI, `${t}.test.mjs`)], { env, encoding: 'utf8' });
+}
+
+function comprobarQuePasa(t, fichero) {
+  const r = ejecutar(t, fichero);
+  assert.equal(r.status, 0, `${t} falla:\n${r.stdout}\n${r.stderr}`);
+  assert.match(r.stdout, /# pass [1-9]/, `${t} ejecuta sus tests`);
+  assert.match(r.stdout, /# fail 0/, t);
+}
+
 // SPEC-039 CA-2.4: los tests de SPEC-034, SPEC-035 y SPEC-036 pasan también sobre el
 // texto de CA-1 (b). Se ejecutan tal cual, con el localizador leyendo una copia en un
 // directorio temporal (ENV_CHANGELOG); el CHANGELOG real no se escribe.
@@ -96,18 +110,23 @@ test('SPEC-039 CA-2.4: los tests de SPEC-034, SPEC-035 y SPEC-036 pasan sobre el
     // Control: sobre un CHANGELOG sin entradas tienen que fallar. Si no, no leen la copia.
     const vacio = path.join(tmp, 'VACIO.md');
     fs.writeFileSync(vacio, '# Changelog\n\n## [9.9.9] — 2026-01-01\n\n### Corregido\n\n- **Nada** (SPEC-999).\n');
-    const ejecutar = (t, fichero) => {
-      const env = { ...process.env, [ENV_CHANGELOG]: fichero };
-      delete env.NODE_TEST_CONTEXT;
-      return spawnSync(process.execPath, ['--test', '--test-reporter=tap', path.join(AQUI, `${t}.test.mjs`)], { env, encoding: 'utf8' });
-    };
     for (const t of ['changelog-spec-034', 'changelog-spec-035', 'changelog-spec-036']) {
       assert.notEqual(ejecutar(t, vacio).status, 0, `${t} no lee el CHANGELOG del localizador`);
-      const r = ejecutar(t, b);
-      assert.equal(r.status, 0, `${t} falla sobre (b):\n${r.stdout}\n${r.stderr}`);
-      assert.match(r.stdout, /# pass [1-9]/, `${t} ejecuta sus tests`);
-      assert.match(r.stdout, /# fail 0/, t);
+      comprobarQuePasa(t, b);
     }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// SPEC-039 CA-3.3 (F-SPEC-039-3): publicar la versión y abrir la siguiente no rompe el test
+// de cabeceras ni el de SPEC-037. Los de SPEC-034 a SPEC-036 ya los cubre CA-2.4.
+test('SPEC-039 CA-3.3: los tests de cabeceras y de SPEC-037 pasan al publicar la versión y abrir la siguiente', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-changelog-'));
+  try {
+    const siguiente = path.join(tmp, 'CHANGELOG.md');
+    fs.writeFileSync(siguiente, conSiguienteVersion(leerChangelog()));
+    for (const t of ['changelog-cabeceras', 'changelog-spec-037']) comprobarQuePasa(t, siguiente);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
