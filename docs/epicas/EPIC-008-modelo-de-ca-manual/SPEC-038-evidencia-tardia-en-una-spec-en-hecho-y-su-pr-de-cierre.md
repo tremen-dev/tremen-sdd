@@ -2,13 +2,14 @@
 id: SPEC-038
 tipo: spec
 epica: EPIC-008
-estado: en-revision
+estado: en-progreso
 aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-12-14, por: sdd-arquitecto}
   - {estado: aprobada, fecha: 2026-12-14, por: Alberto Fojo}
   - {estado: en-progreso, fecha: 2026-12-15, por: sdd-implementador}
   - {estado: en-revision, fecha: 2026-12-15, por: sdd-implementador}
+  - {estado: en-progreso, fecha: 2026-12-15, por: sdd-verificador}
 ---
 # SPEC-038 — Evidencia tardía en una spec en hecho y su PR de cierre
 
