@@ -188,6 +188,82 @@ export function checkProsaVerificadorTrasMerge(contenido) {
   return { ok: faltan.length === 0, faltan };
 }
 
+// SPEC-038 CA-3 (ADR-023 §3): la ronda tardía del verificador. Lista aparte, como
+// la de SPEC-037: SPEC-036 CA-2.4 fija REGLAS_VERIFICADOR y checkProsaVerificador
+// con una huella (F-SPEC-037-2). El CLI exige al verificador las tres listas.
+export const REGLAS_VERIFICADOR_TARDIA = [
+  { id: 'tardia-empieza-por-el-script', re: /si te lanzan para los pasos tras el merge de una spec en hecho, lo primero es ejecutar el mismo script, ronda-acotada\.mjs, sin --desde, antes de juzgar ningun paso/,
+    que: 'que la ronda tardía empieza por ronda-acotada.mjs antes de juzgar ningún paso (SPEC-038 CA-3.1)' },
+  { id: 'tardia-no-admisible-para', re: /si no es admisible, devuelves los motivos y paras\. no hay pasada completa, porque la spec esta cerrada/,
+    que: 'que si la ronda tardía no es admisible devuelve los motivos y para, sin pasada completa (SPEC-038 CA-3.1)' },
+  { id: 'tardia-solo-los-pasos', re: /juzgas solo los pasos abiertos que lista el script, con sus filas nuevas, sin volver a pasar la suite/,
+    que: 'que juzga solo los pasos que lista el script, con sus filas nuevas, sin volver a pasar la suite (SPEC-038 CA-3.2)' },
+  { id: 'tardia-evidencia-observable', re: /un paso pasa a ✅ solo si cada una de sus comprobaciones tiene evidencia registrada que juzgas observable/,
+    que: 'que un paso pasa a ✅ solo con evidencia observable de cada comprobación (SPEC-038 CA-3.2)' },
+  { id: 'tardia-casilla-al-cerrar', re: /cuando un paso se cierra, su casilla pasa a \[x\]/,
+    que: 'que la casilla de un paso que se cierra pasa a [x] (SPEC-038 CA-3.2)' },
+  { id: 'tardia-hecho-terminal', re: /en la ronda tardia no ejecutas estado\.mjs y no reabres la spec/,
+    que: 'que en la ronda tardía no ejecuta estado.mjs ni reabre la spec (SPEC-038 CA-3.3)' },
+  { id: 'tardia-cabecera', re: /escribes arriba la cabecera del veredicto con tardia y, en commit, el sha de head/,
+    que: 'que la cabecera lleva `tardia` y `commit` el SHA de HEAD (SPEC-038 CA-3.3)' },
+  { id: 'tardia-tres-veredictos', re: /es green si ya no queda ningun paso abierto, parcial si quedan pasos abiertos sin ningun hallazgo, y red si rechazas alguna evidencia/,
+    que: 'cuándo es GREEN, PARCIAL o RED en la ronda tardía (SPEC-038 CA-3.3)' },
+  { id: 'tardia-no-transiciona', re: /ninguno de los tres transiciona/,
+    que: 'que ningún veredicto de la ronda tardía transiciona (SPEC-038 CA-3.3)' },
+  { id: 'tardia-n-a-por-persona', re: /pasas a n-a un paso que no se va a hacer[^.]*solo si transcribes la decision de una persona, con su nombre y la fecha, en el resumen del veredicto/,
+    que: 'que pasa a n-a un paso que no se va a hacer solo transcribiendo la decisión de una persona, con su nombre y la fecha (SPEC-038 CA-3.4)' },
+  { id: 'tardia-n-a-no-lo-decides', re: /igual que una salvedad \(rn-12\), no lo decides tu/,
+    que: 'que, igual que una salvedad (RN-12), no lo decide él (SPEC-038 CA-3.4)' },
+  { id: 'tardia-n-a-sin-evidencia', re: /su casilla pasa a \[x\], y ese paso no necesita evidencia/,
+    que: 'que la casilla del paso descartado pasa a [x] y el paso no necesita evidencia (SPEC-038 CA-3.4)' },
+];
+
+export function checkProsaVerificadorTardia(contenido) {
+  const t = norm(contenido);
+  const faltan = REGLAS_VERIFICADOR_TARDIA.filter((r) => !r.re.test(t));
+  return { ok: faltan.length === 0, faltan };
+}
+
+// SPEC-038 CA-4 (ADR-023 §4): el cierre en el PR de la spec y lo que llega tras el
+// merge. Lista aparte: SPEC-036 CA-2.4 fija REGLAS_ORQUESTADOR_MANUALES y
+// checkProsaOrquestador con una huella. El CLI exige al orquestador las tres listas.
+export const REGLAS_ORQUESTADOR_TRAS_MERGE = [
+  { id: 'cierre-en-el-pr-de-la-spec', re: /el hecho, el veredicto y el tablero van en el pr de la spec/,
+    que: 'que el hecho, el veredicto y el tablero van en el PR de la spec (SPEC-038 CA-4.1)' },
+  { id: 'paso-no-retrasa-el-cierre', re: /un paso tras el merge no lo retrasa, porque no bloquea hecho/,
+    que: 'que un paso tras el merge no retrasa el cierre, porque no bloquea hecho (SPEC-038 CA-4.1)' },
+  { id: 'pr-enlaza-la-seccion', re: /el pr enlaza «pendiente del humano tras el merge» del ledger y no copia el estado de cada paso/,
+    que: 'que el PR enlaza «Pendiente del humano tras el merge» y no copia el estado de cada paso (SPEC-038 CA-4.2)' },
+  { id: 'pr-solo-de-documentos', re: /la evidencia de un paso tras el merge, su ronda tardia y el tablero regenerado entran por un pr solo de documentos/,
+    que: 'que la evidencia, la ronda tardía y el tablero entran por un PR solo de documentos (SPEC-038 CA-4.3)' },
+  { id: 'rama-tras-merge', re: /la rama es docs\/tras-merge-spec-nnn, o docs\/tras-merge-epic-nnn para varias specs de una epica, con un commit por spec: valen las dos/,
+    que: 'las ramas docs/tras-merge-SPEC-NNN y docs/tras-merge-EPIC-NNN, con un commit por spec (SPEC-038 CA-4.3)' },
+  { id: 'rama-tras-merge-desde-origin', re: /se crea desde origin\/<rama por defecto>, como en «sincronizar con el remoto»/,
+    que: 'que la rama se crea desde origin/<rama por defecto> (SPEC-038 CA-4.3)' },
+  { id: 'tras-merge-registra-evidencia', re: /registras la evidencia de lo que ejecuto el humano, como en «ca manuales», punto 3, con commit = el sha de la rama por defecto sobre el que se ejecuto/,
+    que: 'que registra la evidencia del humano con Commit = el SHA de la rama por defecto sobre el que se ejecutó (SPEC-038 CA-4.3)' },
+  { id: 'tras-merge-commitea', re: /la commiteas en esa rama/,
+    que: 'que commitea la evidencia en esa rama (SPEC-038 CA-4.3)' },
+  { id: 'tras-merge-lanza-ronda-tardia', re: /lanzas al verificador para la ronda tardia con el id de la spec y la rama/,
+    que: 'que lanza al verificador para la ronda tardía con el id de la spec y la rama (SPEC-038 CA-4.3)' },
+  { id: 'tras-merge-documentalista', re: /despues, el documentalista regenera el tablero/,
+    que: 'que después el documentalista regenera el tablero (SPEC-038 CA-4.3)' },
+  { id: 'tras-merge-push-y-pr', re: /haces push y abres el pr con refs: spec-nnn\. el merge es humano/,
+    que: 'que hace push, abre el PR con Refs: SPEC-NNN y el merge es humano (SPEC-038 CA-4.3)' },
+  { id: 'desde-del-orquestador', re: /cuando ocurre el suceso que empieza la espera \(un despliegue, una publicacion\), anades o cambias el desde de la casilla abierta/,
+    que: 'que añade o cambia el desde de la casilla abierta cuando ocurre el suceso que empieza la espera (SPEC-038 CA-4.4)' },
+  { id: 'desde-no-toca-mas', re: /no tocas \[ \]\/\[x\], estado ni el veredicto/,
+    que: 'que no toca [ ]/[x], Estado ni el veredicto (SPEC-038 CA-4.4)' },
+  { id: 'tras-merge-consentimiento', re: /un paso tras el merge con consentimiento o precondiciones se confirma con el humano en tu sesion, y no se delega en un subagente/,
+    que: 'que un paso tras el merge con consentimiento o precondiciones se confirma en su sesión y no se delega (SPEC-038 CA-4.5)' },
+];
+
+export function checkProsaOrquestadorTrasMerge(contenido) {
+  const t = norm(contenido);
+  const faltan = REGLAS_ORQUESTADOR_TRAS_MERGE.filter((r) => !r.re.test(t));
+  return { ok: faltan.length === 0, faltan };
+}
+
 // SPEC-037 CA-6 (ADR-023, entradas 75 y 94): el arquitecto se pregunta si cada CA
 // se puede observar antes del merge y no escribe pasos condicionales dentro de un CA.
 export const DOC_ARQUITECTO = 'core/roles/es/sdd-arquitecto.md';
@@ -315,6 +391,12 @@ export const ROLES_TRAS_MERGE = [
   { rol: 'sdd-arquitecto', doc: DOC_ARQUITECTO, check: checkProsaArquitecto },
   { rol: 'sdd-verificador', doc: DOC_VERIFICADOR, check: checkProsaVerificadorTrasMerge },
   { rol: 'sdd-como-vamos', doc: DOC_COMO_VAMOS, check: checkProsaComoVamos },
+];
+
+// SPEC-038 CA-3 y CA-4: los roles que dicen la ronda tardía y el PR de cierre.
+export const ROLES_RONDA_TARDIA = [
+  { rol: 'sdd-verificador', doc: DOC_VERIFICADOR, check: checkProsaVerificadorTardia },
+  { rol: 'sdd-orquestador', doc: DOC_ORQUESTADOR, check: checkProsaOrquestadorTrasMerge },
 ];
 
 // SPEC-024 CA-4 (ADR-015 §2.4): Autodescubrimiento y verificación de la guarda
@@ -470,6 +552,17 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
     }
   }
   if (!okTras) process.exit(1);
+  // SPEC-038 CA-3 y CA-4: verificador y orquestador, en la ronda tardía y el PR de cierre.
+  let okTardia = true;
+  for (const { rol, doc, check } of ROLES_RONDA_TARDIA) {
+    const { ok, faltan } = check(fs.readFileSync(path.join(raiz, doc), 'utf8'));
+    if (!ok) {
+      okTardia = false;
+      console.error(`[prosa-gates] FALLA: la prosa de ${rol} (${doc}) no contiene las reglas de la ronda tardía y el PR de cierre (SPEC-038):\n`
+        + faltan.map((r) => ` - falta ${r.que} [${r.id}]`).join('\n'));
+    }
+  }
+  if (!okTardia) process.exit(1);
   // SPEC-036 CA-2: la regla de la configuración de git, en los tres roles.
   let okGit = true;
   for (const { rol, doc } of ROLES_GIT_CONFIG) {
@@ -496,6 +589,7 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
   console.log('[prosa-gates] OK: sdd-documentalista prohíbe explícitamente cerrar/proponer cerrar épicas; sdd-orquestador sincroniza con el remoto antes de trabajar; '
     + 'sdd-orquestador, sdd-verificador y sdd-implementador dicen el modelo de CA manual; '
     + 'sdd-arquitecto, sdd-verificador y sdd-como-vamos dicen los pasos tras el merge; '
+    + 'sdd-verificador y sdd-orquestador dicen la ronda tardía y el PR de cierre; '
     + `${ROLES_GIT_CONFIG.map((r) => r.rol).join(', ')} dicen la regla de la configuración de git (no escriben en la del repositorio real); `
     + 'guarda .sdd.json verificada; '
     + `plantillas del ledger con sus marcas de sección (${idiomas.join(', ')}). `
