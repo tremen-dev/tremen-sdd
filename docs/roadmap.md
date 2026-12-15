@@ -67,8 +67,9 @@ tipo: roadmap
     lee el commit verificado del ledger y orquestador que reúne los manuales.
     La cuarta pieza, pasos tras el merge (CE-6, con las entradas 75, 77, 85, 92
     y 94 de la triage del 2026-12-14), se partió en dos con ADR-023: SPEC-037
-    (casillas del ledger, tablero y `sdd-como-vamos`) en `hecho`, y SPEC-038
-    (evidencia tardía y PR de cierre) en `aprobada`, que va después. Al despachar
+    (casillas del ledger, tablero y `sdd-como-vamos`) y SPEC-038 (evidencia
+    tardía y PR de cierre), las dos en `hecho`. Con eso, todas las specs de la
+    épica están en `hecho`; cerrarla es decisión del humano. Al despachar
     SPEC-026, el orquestador debe avisar de que su invariante respeta las
     marcas `sdd-seccion` de SPEC-033 (decisión del gate de SPEC-033).
 - **Arreglos sueltos de la triage (sin épica, a EPIC-FIX/EPIC-MANT)**: lo que
