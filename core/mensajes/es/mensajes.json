@@ -153,7 +153,7 @@
   "ronda.motivo.fila-cambiada": "la fila de {ca} no estaba en ⏳ y cambió: '{antes}' → '{ahora}'. La ronda solo cambia filas en ⏳ (ADR-020 §7).",
   "ronda.motivo.evidencia-cambiada": "la fila de evidencia de {ca} '{fila}' del ledger del PARCIAL se borró, cambió o se movió: la tabla de evidencia solo admite filas nuevas al final (ADR-020 §8).",
   "ronda.motivo.commit-inexistente": "línea {linea}: {ca}: el Commit '{commit}' no existe en el repositorio (o no es un SHA de 7 a 40 hex).",
-  "ronda.tardia.admisible": "[ronda-acotada] {ruta}: ronda tardía admisible (ADR-023 §3): la spec está en hecho y el veredicto vigente no ha cambiado desde P ({parcial}). Pasos abiertos en P a juzgar, con sus filas de evidencia nuevas:",
+  "ronda.tardia.admisible": "[ronda-acotada] {ruta}: ronda tardía admisible (ADR-023 §3): la spec está en hecho y no ha cambiado desde P ({parcial}), el primer commit que trae el veredicto vigente. Pasos abiertos en P a juzgar, con sus filas de evidencia nuevas:",
   "ronda.tardia.no-admisible": "[ronda-acotada] ronda tardía NO admisible: la spec está cerrada y no hay pasada completa que hacer; el verificador devuelve los motivos y para. {n} motivo(s):",
   "ronda.motivo.tardia-desde": "--desde '{desde}' no aplica a una spec en hecho: la ronda tardía no tiene commit verificado ni frontera de diff (ADR-023 §3).",
   "ronda.motivo.tardia-ledger-sin-head": "el ledger {ledger} no está en HEAD: no hay veredicto vigente que leer.",

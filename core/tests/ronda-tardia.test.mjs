@@ -10,8 +10,7 @@ import { repo, commitTodo, escribe, git, ronda, cabeceraVeredicto, filaEvidencia
 
 // SPEC-038 CA-1 (ADR-023 §3): con la spec en `hecho`, ronda-acotada.mjs aplica la
 // ronda tardía: sin frontera de diff; la referencia es P, el primer commit de la
-// historia del ledger alcanzable desde HEAD desde el que el veredicto vigente no
-// ha cambiado. Repos git temporales con la fixture F de SPEC-037; nunca el árbol real.
+// historia del ledger alcanzable desde HEAD que trae el veredicto vigente. Repos git temporales con la fixture F de SPEC-037; nunca el árbol real.
 //
 // El repo R: H (código y ledger del implementador, spec en en-revision), G (el
 // cierre: spec en hecho, GREEN vigente, CA-3 y CA-4 en ⏳ y las casillas de F),
@@ -295,6 +294,121 @@ test('CA-1.1: no admisible lista todos los motivos', () => {
   noAdmisible(r, /CA-1/, /CA-2/, new RegExp(R.H), /SPEC-001-x\.md/);
   assert.match(r.out, /4 motivo/);
 });
+
+// --- F-V-1: P con ramas paralelas fusionadas ---
+
+const CASILLAS_T = CASILLAS_F.map((l) => l.replace('- [ ] CA-3', '- [x] CA-3'));
+// El P que nombra la salida de una ronda admisible.
+const pDe = (out) => out.match(/desde P \(([^)]*)\)/)?.[1];
+
+// R hasta E y dos ramas desde E: `rt` con T (ronda tardía PARCIAL, CA-3 en ✅) y
+// `re` con E4 (una fila nueva de CA-4, con `commit`; `tocaSpec`: cambia también la
+// spec). Después, los merges en el orden dado. Devuelve R con T y E4.
+function repoRamas(orden, { commit = (R) => R.M, tocaSpec = false } = {}) {
+  const R = repoR();
+  git(R.raiz, 'checkout', '-q', '-b', 'rt');
+  trabajo(R, {
+    estados: { 'CA-3': '✅' }, casillas: CASILLAS_T,
+    veredicto: [cabeceraVeredicto('PARCIAL', ['tardia', `commit ${R.E}`], { fecha: '2026-12-16' }), 'Ronda tardía: CA-3 pasa a ✅.', '', ...R.veredicto],
+  });
+  R.T = commitTodo(R.raiz, 'T: ronda tardía');
+  git(R.raiz, 'checkout', '-q', '-b', 're', R.E);
+  R.fila4 = fila('CA-4', commit(R), { ejecuto: 'sdd-orquestador', observado: 'tasa de errores 0,05 %', fecha: '2026-12-23' });
+  trabajo(R, { evidencia: [R.filaE, R.fila4] });
+  if (tocaSpec) fs.appendFileSync(R.spec, '\nNota.\n');
+  R.E4 = commitTodo(R.raiz, 'E4: evidencia de CA-4');
+  git(R.raiz, 'checkout', '-q', 'main');
+  for (const rama of orden) git(R.raiz, 'merge', '-q', '--no-ff', '-m', `merge ${rama}`, rama);
+  return R;
+}
+const ORDENES = [['rt', 're'], ['re', 'rt']];
+
+for (const orden of ORDENES) {
+  const en = orden.join(' y después ');
+  test(`CA-1.3 (F-V-1): ronda tardía y evidencia en dos ramas, fusionadas ${en}: P es T y la fila de CA-4 es nueva`, () => {
+    const R = repoRamas(orden);
+    const r = ronda(R);
+    admisible(r);
+    assert.equal(pDe(r.out), R.T);
+    assert.deepEqual(juzgar(r.out), { 'CA-4': 1 });
+    assert.ok(r.out.includes(R.fila4), r.out);
+  });
+
+  test(`CA-1.3 (F-V-1): fusionadas ${en}, la fila de CA-4 con Commit H: no admisible`, () => {
+    const R = repoRamas(orden, { commit: (x) => x.H });
+    noAdmisible(ronda(R), new RegExp(R.H), /CA-4/, /en-revision/);
+  });
+
+  test(`CA-1.3 (F-V-1): fusionadas ${en}, con un cambio de la spec en la rama de la evidencia: no admisible y nombra la spec`, () => {
+    noAdmisible(ronda(repoRamas(orden, { tocaSpec: true })), /SPEC-001-x\.md cambió desde P/);
+  });
+}
+
+test('CA-1.3 (F-V-1): un commit quita la cabecera del veredicto y otro la restaura cambiando la fila de CA-1: P sigue siendo G y no es admisible', () => {
+  const R = repoR();
+  trabajo(R, { veredicto: [] });
+  commitTodo(R.raiz, 'quita la cabecera');
+  trabajo(R);
+  commitTodo(R.raiz, 'la restaura');
+  const r = ronda(R);
+  admisible(r);
+  assert.equal(pDe(r.out), R.G);
+  trabajo(R, { veredicto: [] });
+  commitTodo(R.raiz, 'la quita otra vez');
+  trabajo(R, { estados: { 'CA-1': '✅ [desviación]' } });
+  commitTodo(R.raiz, 'la restaura y cambia CA-1');
+  noAdmisible(ronda(R), /CA-1\b/, /1 motivo/);
+});
+
+// Dos commits paralelos traen el mismo veredicto vigente y ninguno es anterior al
+// otro: el cierre G en la rama de la spec y su squash S en la rama por defecto, y
+// después se fusiona también la rama. `cambiaS`: opciones del ledger de S. Las
+// fechas de los commits se fijan para que el orden cronológico no decida.
+function repoParalelo({ principal, cambiaS = {}, primero }) {
+  const R = repoR({ conE: false });
+  const fechado = (mensaje, fecha) => {
+    git(R.raiz, 'add', '-A');
+    git(R.raiz, 'commit', '-q', '--allow-empty', '-m', mensaje, '--date', fecha);
+    return git(R.raiz, 'rev-parse', 'HEAD');
+  };
+  const entorno = (fecha, hacer) => {
+    process.env.GIT_COMMITTER_DATE = fecha;
+    try { return hacer(); } finally { delete process.env.GIT_COMMITTER_DATE; }
+  };
+  const [fechaG, fechaS] = primero === 'G' ? ['2026-12-10T10:00:00Z', '2026-12-11T10:00:00Z'] : ['2026-12-11T10:00:00Z', '2026-12-10T10:00:00Z'];
+  for (const [rama, fecha, opciones] of [['g', fechaG, {}], ['s', fechaS, cambiaS]]) {
+    git(R.raiz, 'checkout', '-q', '-b', rama, R.H);
+    escribeSpec(R, { estado: 'hecho' });
+    fs.writeFileSync(R.ledger, ledgerR(R, opciones));
+    R[rama] = entorno(fecha, () => fechado(`cierre en ${rama}`, fecha));
+  }
+  const otra = principal === 'g' ? 's' : 'g';
+  git(R.raiz, 'checkout', '-q', principal);
+  // El ledger fusionado es el de G, sea cual sea la rama principal.
+  git(R.raiz, 'merge', '-q', '--no-ff', '-s', 'ours', '-m', 'merge', otra);
+  R.filaE = fila('CA-3', R.g);
+  trabajo(R);
+  commitTodo(R.raiz, 'E: evidencia de CA-3 sobre el ledger de G');
+  return R;
+}
+
+for (const principal of ['g', 's']) {
+  for (const primero of ['G', 'S']) {
+    const caso = `rama principal ${principal}, más antiguo ${primero}`;
+    test(`CA-1.3 (F-V-1): dos primeros commits paralelos con el mismo ledger (${caso}): admisible; nombra los dos, en un orden fijo`, () => {
+      const R = repoParalelo({ principal, primero });
+      const r = ronda(R);
+      admisible(r);
+      assert.equal(pDe(r.out), [R.g, R.s].sort().join(', '));
+      assert.deepEqual(juzgar(r.out), { 'CA-3': 1, 'CA-4': 0 });
+    });
+
+    test(`CA-1.3 (F-V-1): dos primeros commits paralelos que difieren en la fila de CA-1 (${caso}): no admisible en cualquier orden`, () => {
+      const R = repoParalelo({ principal, primero, cambiaS: { estados: { 'CA-1': '✅ [desviación]' } } });
+      noAdmisible(ronda(R), /CA-1\b/, /1 motivo/);
+    });
+  }
+}
 
 // --- CA-1.5: no escribe nada ---
 

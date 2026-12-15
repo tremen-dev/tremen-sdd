@@ -814,8 +814,7 @@ export function compararRonda(cas, enV, hoy) {
 
 // --- Ronda tardía (ADR-023 §3; SPEC-038 CA-1) ---
 
-// Compara el ledger en P, el primer commit desde el que el veredicto vigente no
-// ha cambiado (`enP`), con el ledger de trabajo (`hoy`), los dos de leerLedger,
+// Compara el ledger en P, el primer commit que trae el veredicto vigente (`enP`), con el ledger de trabajo (`hoy`), los dos de leerLedger,
 // para una spec en `hecho`. Devuelve
 //   { motivos: [{ codigo, ...vars }], pendientes: [pasos abiertos en P, en el
 //     orden de la spec], nuevas: [filas de evidencia nuevas] }.

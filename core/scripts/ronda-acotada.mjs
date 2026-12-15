@@ -8,10 +8,10 @@
 //
 // Con la spec en `hecho`, el mismo script aplica la ronda tardía (ADR-023 §3,
 // SPEC-038 CA-1): sin frontera de diff y sin `--desde`. La referencia es P, el
-// primer commit de la historia del ledger alcanzable desde HEAD desde el que el
-// veredicto vigente (un GREEN o uno de ronda tardía) no ha cambiado; la spec es
-// la de P byte a byte y cada fila nueva de evidencia se produjo sobre un commit
-// en el que la spec ya estaba en `hecho`.
+// primer commit de la historia del ledger alcanzable desde HEAD cuyo ledger trae
+// el veredicto vigente (un GREEN o uno de ronda tardía); la spec es la de P byte a
+// byte y cada fila nueva de evidencia se produjo sobre un commit en el que la
+// spec ya estaba en `hecho`.
 //
 // La frontera es mecánica: el ledger de la spec, `_qa/<id>/` bajo el directorio
 // de docs y el fichero de `registroManuales`, si está declarado. Los ficheros
@@ -73,7 +73,8 @@ function dirDocs(spec, raiz) {
 //   tipo:    'acotada' (spec en en-revision u otro estado) o 'tardia' (spec en hecho).
 //   desde:   H, el commit verificado que nombra el PARCIAL vigente (SPEC-033 CA-3).
 //   parcial: P, el primer commit desde H que trae ese PARCIAL como vigente; en la
-//            ronda tardía, el primer commit desde el que el veredicto vigente no cambia.
+//            ronda tardía, el primer commit que trae el veredicto vigente (si hay
+//            varios paralelos, todos, separados por comas).
 // `desde` (opcional) es solo una comprobación: si se da, tiene que ser H.
 export function evaluarRonda(rutaSpec, desde) {
   const motivos = [];
@@ -187,6 +188,36 @@ export function evaluarRonda(rutaSpec, desde) {
   return { ...resultado, admisible: motivos.length === 0 };
 }
 
+// Los primeros commits de la historia del ledger alcanzable desde HEAD cuyo ledger
+// trae `texto` como cabecera del veredicto vigente (ADR-023 §3, punto 2): los que
+// lo traen sin que lo traiga ninguno de sus antepasados. [{ commit, ledger }], por
+// SHA. Casi siempre es uno; son varios si ramas paralelas lo traen por separado
+// (por ejemplo, el cierre en su rama y su squash). «Primero» sale de la relación de
+// antepasados, no del orden en que git lista los commits: no depende del orden de
+// los merges ni de las fechas.
+//
+// Con `--full-history`: sin él, en un merge cuyo ledger es igual al de un padre, git
+// solo sigue a ese padre y puede ocultar el commit buscado. La primera lista son
+// los commits que cambian el ledger, los únicos que pueden ser el primero; la
+// segunda añade los merges (`--parents`), que hacen falta para saber quién
+// desciende de quién, con los antepasados delante (`--topo-order --reverse`).
+function primerosConVeredicto({ raiz, ledgerRel, ledgerEn, texto }) {
+  const historia = (...opciones) => git(['rev-list', '--full-history', ...opciones, 'HEAD', '--', ledgerRel], raiz).out.split('\n').filter(Boolean);
+  const cambian = new Set(historia());
+  const desciende = new Set(); // commits que traen el veredicto o descienden de uno que lo trae
+  const primeros = [];
+  for (const linea of historia('--parents', '--topo-order', '--reverse')) {
+    const [commit, ...padres] = linea.split(' ');
+    if (padres.some((x) => desciende.has(x))) { desciende.add(commit); continue; }
+    if (!cambian.has(commit)) continue;
+    const l = ledgerEn(commit);
+    if (l?.veredictos[0]?.texto !== texto) continue;
+    desciende.add(commit);
+    primeros.push({ commit, ledger: l });
+  }
+  return primeros.sort((a, b) => (a.commit < b.commit ? -1 : 1));
+}
+
 // La ronda tardía (ADR-023 §3), para una spec en `hecho`. Lista todos los motivos.
 function evaluarTardia({ resultado, desde, raiz, cas, ledger, ledgerEn, idioma, specRel }) {
   const { motivos } = resultado;
@@ -202,40 +233,38 @@ function evaluarTardia({ resultado, desde, raiz, cas, ledger, ledgerEn, idioma, 
   else if (vigente.tipo !== 'GREEN' && !vigente.tardia) motivos.push({ codigo: 'tardia-vigente', tipo: vigente.tipo, linea: vigente.linea });
   if (!vigente || (vigente.tipo !== 'GREEN' && !vigente.tardia)) return { ...resultado, admisible: false };
 
-  // P: siguiendo la historia del ledger desde HEAD hacia atrás, el commit más
-  // antiguo del tramo en el que el veredicto vigente es ese mismo. Sirve con
-  // merge y con squash: solo mira commits alcanzables desde HEAD.
-  let p = null;
-  let enP = null;
-  for (const c of git(['rev-list', '--topo-order', 'HEAD', '--', resultado.ledger], raiz).out.split('\n').filter(Boolean)) {
-    const l = ledgerEn(c);
-    if (l?.veredictos[0]?.texto !== vigente.texto) break;
-    p = c;
-    enP = l;
-  }
-  if (!p) {
+  // P: el primer commit de la historia del ledger que trae ese veredicto. Si hay
+  // varios paralelos, la ronda tiene que cumplir las condiciones contra todos.
+  const primeros = primerosConVeredicto({ raiz, ledgerRel: resultado.ledger, ledgerEn, texto: vigente.texto });
+  if (!primeros.length) {
     motivos.push({ codigo: 'tardia-sin-p' });
     return { ...resultado, admisible: false };
   }
-  resultado.parcial = p;
+  resultado.parcial = primeros.map((x) => x.commit).join(', ');
 
   // Punto 2: la cabecera del veredicto vigente no ha cambiado en el ledger de trabajo.
   const hoy = leerLedger(fs.existsSync(ledger) ? fs.readFileSync(ledger, 'utf8') : '', idioma);
-  if (hoy.veredictos[0]?.texto !== vigente.texto) motivos.push({ codigo: 'tardia-veredicto-cambiado', commit: p });
+  if (hoy.veredictos[0]?.texto !== vigente.texto) motivos.push({ codigo: 'tardia-veredicto-cambiado', commit: resultado.parcial });
 
-  // Punto 3: la spec es la de P, byte a byte (lo commiteado y lo que no).
-  if (ficherosCambiados(raiz, p, '--', specRel).length) motivos.push({ codigo: 'tardia-spec-cambiada', spec: specRel, commit: p });
-
-  // Puntos 4 a 6: matriz y evidencia contra P, del lector.
-  const r = compararRondaTardia(cas, enP, hoy);
-  motivos.push(...r.motivos);
-  resultado.pendientes = r.pendientes;
-  resultado.nuevas = r.nuevas;
-  for (const e of erroresEvidencia(cas, { ...hoy, evidencia: { filas: r.nuevas } })) {
+  const pendientes = new Set();
+  const deP = new Map(); // motivos contra cada P, sin repetir
+  for (const { commit, ledger: enP } of primeros) {
+    // Punto 3: la spec es la de P, byte a byte (lo commiteado y lo que no).
+    if (ficherosCambiados(raiz, commit, '--', specRel).length) motivos.push({ codigo: 'tardia-spec-cambiada', spec: specRel, commit });
+    // Puntos 4 a 6: matriz y evidencia contra P, del lector.
+    const r = compararRondaTardia(cas, enP, hoy);
+    for (const m of r.motivos) deP.set(JSON.stringify(m), m);
+    for (const ca of r.pendientes) pendientes.add(ca);
+    // Las filas nuevas son las del final de la tabla: la lista más larga trae a las demás.
+    if (r.nuevas.length > resultado.nuevas.length) resultado.nuevas = r.nuevas;
+  }
+  motivos.push(...deP.values());
+  resultado.pendientes = cas.map((c) => c.id).filter((id) => pendientes.has(id));
+  for (const e of erroresEvidencia(cas, { ...hoy, evidencia: { filas: resultado.nuevas } })) {
     motivos.push({ codigo: 'evidencia', error: e.codigo, ca: e.ca, linea: e.linea, columna: e.columna, vars: e.vars });
   }
   // Punto 6: el Commit de cada fila nueva existe y en él la spec ya está en hecho.
-  for (const fila of r.nuevas) {
+  for (const fila of resultado.nuevas) {
     const c = SHA.test(fila.commit) ? commitDe(fila.commit, raiz) : null;
     if (!c) { motivos.push({ codigo: 'commit-inexistente', ca: fila.ca, commit: fila.commit, linea: fila.linea }); continue; }
     const enC = git(['show', `${c}:${specRel}`], raiz);
