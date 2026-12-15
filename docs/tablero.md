@@ -104,6 +104,7 @@ Actualizado: 2026-12-15
 | SPEC-031 — el-historial-del-frontmatter-conserva-las-notas-con-comas-y-comillas | hecho | 2026-11-26 (sdd-verificador) |
 | SPEC-034 — los-hooks-resuelven-la-raiz-desde-el-fichero-editado-no-desde-el-cwd-de-la-sesion | hecho | 2026-12-14 (sdd-verificador) |
 | SPEC-036 — los-roles-no-escriben-en-la-configuracion-de-git-del-repositorio-real | hecho | 2026-12-14 (sdd-verificador) |
+| SPEC-040 — la-ronda-acotada-y-la-tardia-calculan-bien-p-y-comparan-la-spec-commiteada | aprobada | 2026-12-15 (Alberto Fojo) |
 
 ## EPIC-MANT (aprobada)
 
@@ -144,4 +145,4 @@ Actualizado: 2026-12-15
 
 - hecho: 37
 - bloqueada: 1
-- aprobada: 1
+- aprobada: 2
