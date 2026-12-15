@@ -19,10 +19,11 @@ tipo: roadmap
   **Estado (2026-07-28)**: SPEC-016 `hecho` — el mecanismo existe, `v0.5.0` está
   construida y preparada, pendiente solo del push que la publica. Quedan las
   specs de automatización en CI, procedimientos por harness y trazabilidad.
-  **Estado (2026-12-15)**: `v0.6.0` está publicada: la rama `release` de
-  `origin` apunta a su commit (3e5b53b, «publica: tremen-sdd v0.6.0»), con la
-  etiqueta `v0.6.0`. Sale como 0.6.0 y no como 0.5.1 por decisión del humano:
-  SPEC-029 cambia comportamiento (un `.sdd.json` mal tipado cierra los gates).
+  **Estado (2026-12-15)**: `v0.6.1` está publicada: la rama `release` de
+  `origin` apunta a su commit (38bbb53, «publica: tremen-sdd v0.6.1»), con la
+  etiqueta `v0.6.1` y su Release en GitHub. La anterior, `v0.6.0` (2026-12-14),
+  salió como 0.6.0 y no como 0.5.1 por decisión del humano: SPEC-029 cambia
+  comportamiento (un `.sdd.json` mal tipado cierra los gates).
   La etiqueta `v0.5.1` es el bump de SPEC-023 y nunca se publicó.
 - **EPIC-005 — Fundación y documentación sin drift**: que la fundación, el
   glosario y la puerta de entrada digan lo que el repo es, y que dejar de
@@ -105,6 +106,8 @@ tipo: roadmap
     (decisión del humano, 2026-12-15). Hay que tocar `publica.mjs`, sus
     tests y el README generado. `docs/arquitectura.md` ya dice que la rama
     publicada lo contiene, y hoy no es cierto.
+  - **Publicar 0.6.1** (2026-12-15): sale con SPEC-037, SPEC-038 y SPEC-040.
+    SPEC-039 solo cambia tests internos y no lleva entrada en el CHANGELOG.
   - **Tests de CHANGELOG atados a la primera sección** (EPIC-MANT): resuelto por
     SPEC-039 (`hecho`): buscan la sección que contiene su entrada, así que abrir
     la de la siguiente versión no los rompe.
