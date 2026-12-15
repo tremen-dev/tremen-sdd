@@ -101,7 +101,8 @@ tipo: roadmap
     no viaja en el artefacto**: `tools/publica.mjs` (`HARNESSES`) solo empaqueta
     claude-code, kimi-code y opencode, porque EPIC-006 no tocó la publicación. El
     humano decidió publicar igualmente y decirlo en el CHANGELOG. Va a EPIC-FIX
-    como spec propia para la siguiente versión. Hay que tocar `publica.mjs`, sus
+    como spec propia para la versión siguiente a 0.6.1, que tampoco lo lleva
+    (decisión del humano, 2026-12-15). Hay que tocar `publica.mjs`, sus
     tests y el README generado. `docs/arquitectura.md` ya dice que la rama
     publicada lo contiene, y hoy no es cierto.
   - **Tests de CHANGELOG atados a la primera sección** (EPIC-MANT): resuelto por
