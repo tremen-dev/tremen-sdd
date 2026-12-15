@@ -1,23 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { REPO_ROOT } from '../checks/_util.mjs';
+import { leerChangelog, entradaDe } from './_changelog.mjs';
 
-// SPEC-035 CA-8: la sección «[Sin publicar]» vigente (la primera del fichero) tiene
-// una entrada que cita SPEC-035 y dice qué cambia en estado.mjs.
+// SPEC-035 CA-8: el CHANGELOG tiene una entrada que cita SPEC-035 y dice qué cambia en
+// estado.mjs, en la sección que la contiene (SPEC-039: el localizador la busca, sea o
+// no la primera del fichero).
 function entrada() {
-  const s = fs.readFileSync(path.join(REPO_ROOT, 'CHANGELOG.md'), 'utf8');
-  const ini = s.indexOf('\n## [');
-  assert.ok(ini >= 0, 'hay una sección de versión');
-  assert.equal(s.slice(0, ini).includes('\n## '), false, 'es la sección vigente (la primera)');
-  const fin = s.indexOf('\n## ', ini + 1);
-  const seccion = s.slice(ini, fin === -1 ? undefined : fin);
-  const i = seccion.indexOf('(SPEC-035');
-  assert.ok(i >= 0, 'hay una entrada de SPEC-035');
-  const desde = seccion.lastIndexOf('\n- **', i);
-  const hasta = [seccion.indexOf('\n- **', i), seccion.indexOf('\n### ', i)].filter((n) => n >= 0);
-  return seccion.slice(desde, hasta.length ? Math.min(...hasta) : undefined).replace(/\s+/g, ' ');
+  return entradaDe(leerChangelog(), 'SPEC-035').texto;
 }
 
 test('SPEC-035 CA-8: acepta SPEC-NNN, TASK-NNN, ADR-NNN y EPIC-… además de la ruta', () => {

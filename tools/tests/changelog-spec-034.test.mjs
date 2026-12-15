@@ -1,29 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { REPO_ROOT } from '../checks/_util.mjs';
+import { leerChangelog, entradaDe } from './_changelog.mjs';
 
 // SPEC-034 CA-9 (CE-FIX-2): el CHANGELOG dice qué se rompía, desde cuándo y qué
-// cambia para quien actualiza, bajo «Corregido» de la sección «[Sin publicar]»
-// vigente (la primera del fichero).
+// cambia para quien actualiza, bajo «Corregido» de la sección que contiene la entrada
+// (SPEC-039: el localizador la busca, sea o no la primera del fichero).
 function entrada() {
-  const s = fs.readFileSync(path.join(REPO_ROOT, 'CHANGELOG.md'), 'utf8');
-  const ini = s.indexOf('\n## [');
-  assert.ok(ini >= 0, 'hay una sección de versión');
-  const fin = s.indexOf('\n## ', ini + 1);
-  const seccion = s.slice(ini, fin === -1 ? undefined : fin);
-  assert.equal(s.slice(0, ini).includes('\n## '), false, 'es la sección vigente (la primera)');
-  const corregido = seccion.indexOf('\n### Corregido');
-  assert.ok(corregido >= 0, 'la sección tiene «Corregido»');
-  const finCorregido = seccion.indexOf('\n### ', corregido + 1);
-  const bloque = seccion.slice(corregido, finCorregido === -1 ? undefined : finCorregido);
-  const i = bloque.indexOf('(SPEC-034');
-  assert.ok(i >= 0, 'bajo «Corregido» hay una entrada de SPEC-034');
-  const desde = bloque.lastIndexOf('\n- **', i);
-  const hasta = bloque.indexOf('\n- **', i);
-  // Sin los saltos de línea del ajuste de la prosa.
-  return bloque.slice(desde, hasta === -1 ? undefined : hasta).replace(/\s+/g, ' ');
+  return entradaDe(leerChangelog(), 'SPEC-034', { subseccion: 'Corregido' }).texto;
 }
 
 test('SPEC-034 CA-9: la entrada cita SPEC-034 y ADR-022', () => {
