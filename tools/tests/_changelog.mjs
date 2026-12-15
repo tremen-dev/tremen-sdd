@@ -70,6 +70,45 @@ export function entradaDe(texto, spec, { subseccion } = {}) {
   return { ...cab, texto: v.lineas.join('\n').replace(/\s+/g, ' ').trim() };
 }
 
+// a > b comparando X, Y y Z como números.
+function mayor(a, b) {
+  const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+}
+
+// Errores de cabecera de un CHANGELOG (SPEC-039 CA-3), cada uno con la cabecera que lo
+// causa entre «»:
+// - toda línea que empieza por `## ` es una cabecera de versión válida;
+// - por encima de la primera publicada hay como mucho una sección sin publicar, es la
+//   primera del fichero, y su versión es mayor que la de la primera publicada.
+// Una sección sin publicar por debajo de la primera publicada no es error.
+export function erroresCabeceras(texto) {
+  const errores = [];
+  const secciones = [];
+  for (const linea of texto.split(/\r?\n/)) {
+    if (!linea.startsWith('## ')) continue;
+    const cab = cabeceraDeVersion(linea);
+    if (!cab) {
+      errores.push(`«${linea}»: no es una cabecera de versión válida («## [Sin publicar] — X.Y.Z» o «## [X.Y.Z] — AAAA-MM-DD»)`);
+    }
+    secciones.push(cab ?? { cabecera: linea });
+  }
+  const iPublicada = secciones.findIndex((s) => s.publicada === true);
+  const fin = iPublicada === -1 ? secciones.length : iPublicada;
+  const publicada = secciones[iPublicada];
+  for (let i = 0; i < fin; i++) {
+    const s = secciones[i];
+    if (s.publicada !== false) continue;
+    if (i > 0) {
+      errores.push(`«${s.cabecera}»: por encima de la primera versión publicada solo puede haber una sección sin publicar, y tiene que ser la primera del fichero`);
+    } else if (publicada && !mayor(s.version, publicada.version)) {
+      errores.push(`«${s.cabecera}»: su versión no es mayor que la de la primera publicada («${publicada.cabecera}»)`);
+    }
+  }
+  return errores;
+}
+
 // Fixture de SPEC-039 CA-1 (b): el texto con una sección sin publicar nueva encima de la
 // primera cabecera `## [`.
 export function conSeccionNueva(texto) {

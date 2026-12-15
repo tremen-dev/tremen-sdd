@@ -5,6 +5,41 @@ Todas las novedades relevantes de este proyecto se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [Sin publicar] — 0.6.1
+
+### Añadido
+
+- **Los pasos humanos tras el merge se ven en el tablero y en `sdd-como-vamos`**
+  (SPEC-037, EPIC-008, ADR-023). Un paso es un CA `[manual]` con
+  `bloquea-hecho: no`: un borrado en producción, un despliegue tras publicar, una
+  semana de métricas. Antes se perdían entre ledgers de specs ya en `hecho`. Solo
+  afecta a las specs con algún CA `[manual]`; las demás no cambian.
+  - La plantilla del ledger trae la sección «Pendiente del humano tras el merge»
+    (marca `<!-- sdd-seccion: tras-merge -->`), con una casilla por paso:
+    `- [ ] CA-N`, y opcionalmente (`desde AAAA-MM-DD`). Las escribe el verificador
+    al dar el GREEN. `valida.mjs` comprueba que las casillas cuadran con la matriz:
+    `[x]` si y solo si el CA está cerrado, sin casillas repetidas ni de CA que no son
+    pasos.
+  - `estado.mjs … hecho` se niega si falta la casilla de un paso abierto, también si
+    el ledger no trae la sección. El mensaje dice qué añadir.
+  - El tablero marca las specs en `hecho` con pasos abiertos (`hecho · pasos humanos
+    abiertos: N`) y los lista en orden, con su fecha, en una sección propia. La marca
+    no es un estado: el Resumen no la cuenta. `tablero.mjs --stdout` escribe el
+    tablero en la salida estándar sin tocar `docs/tablero.md`.
+  - `sdd-como-vamos` tiene el grupo «Pasos tras el merge», con la fecha de cada paso,
+    los días que han pasado desde ella o los que faltan, y el paso abierto del que
+    depende.
+  - `sdd-arquitecto` se pregunta, para cada CA, si se puede observar antes del merge;
+    si no, lo escribe como CA posmerge desde el principio. Y no escribe pasos
+    condicionales dentro de un CA («si está a mano»): un paso opcional va como CA
+    aparte.
+
+  **Al actualizar**: una spec del modelo en curso, escrita con la plantilla anterior,
+  necesita la sección antes de pasar a `hecho`; su verificador la añade con sus
+  casillas. Las specs ya cerradas no se tocan. **Límite conocido en Kimi**: allí
+  `sdd-como-vamos` no tiene shell y no puede ejecutar `tablero.mjs --stdout`
+  (F-SPEC-037-4).
+
 ## [0.6.0] — 2026-12-14
 
 ### Añadido

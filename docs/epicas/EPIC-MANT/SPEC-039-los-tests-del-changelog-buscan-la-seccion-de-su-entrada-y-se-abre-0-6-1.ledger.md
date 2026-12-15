@@ -19,9 +19,9 @@ epica: EPIC-MANT
 |---|---|---|---|---|
 | CA-1 | `tools/tests/_changelog.mjs` (`entradaDe`, `leerChangelog`, `conSeccionNueva`) | `tools/tests/changelog-localizador.test.mjs`: «CA-1.1 (a)», «CA-1.1 (b)», «CA-1.2 (c)», «CA-1.3 (d)», «CA-1.4 (e)», «CA-1.5 (f)» | | ❌ |
 | CA-2 | `tools/tests/changelog-spec-034.test.mjs`, `changelog-spec-035.test.mjs`, `changelog-spec-036.test.mjs` (función `entrada()` y su comentario; import del localizador) | los tres sobre el CHANGELOG real; `tools/tests/changelog-localizador.test.mjs`: «CA-2.4» (los ejecuta sobre el texto de CA-1 (b), con control negativo) | | ❌ |
-| CA-3 | | | | ❌ |
-| CA-4 | | | | ❌ |
-| CA-5 | | | | ❌ |
+| CA-3 | `CHANGELOG.md` (sección `## [Sin publicar] — 0.6.1` con `### Añadido`); `tools/tests/_changelog.mjs` (`erroresCabeceras`) | `tools/tests/changelog-cabeceras.test.mjs`: «CA-3.3» (real y sin fijar la versión, también renombrada), «CA-3.4» (una fixture por caso: sin fecha, `## Notas`, `0.6.0` sin publicar, versión menor, dos sin publicar; `0.4.0` por debajo no es error), «CA-3.1» (la sección de SPEC-037 es la primera, justo encima de 0.6.0). CA-3.2: `git diff 6776c6d -- CHANGELOG.md` solo añade líneas (35) | | ❌ |
+| CA-4 | `CHANGELOG.md` (entrada de SPEC-037 bajo «Añadido» de 0.6.1) | `tools/tests/changelog-spec-037.test.mjs`: «CA-4.1» a «CA-4.4» (identificador literal + frase por concepto) | | ❌ |
+| CA-5 | sin código propio: solo cambian `CHANGELOG.md`, `tools/tests/` y la spec y el ledger de SPEC-039 | `npm test`, `npm run check`, `node core/scripts/valida.mjs`; `git diff a80bfb7 --stat` | | ❌ |
 
 ## Evidencia de CA manuales
 <!-- sdd-seccion: evidencia -->
@@ -42,6 +42,18 @@ epica: EPIC-MANT
 
 ## Salvedades / follow-ups
 <!-- IDs F-SPEC-039-1, F-SPEC-039-2… con destino (spec futura o EPIC-MEJORA). -->
+| ID | Qué | Destino |
+|---|---|---|
+| F-SPEC-039-1 | **CA-2.3 («el diff de cada fichero solo toca la función que localiza la entrada y su comentario») frente a CA-2.1 («los tres toman su entrada del localizador»).** Tomar la entrada del localizador exige importarlo, así que el diff de los tres tests toca también las líneas de import: las tres de `fs`, `path` y `REPO_ROOT`, que la función ya no usa, se cambian por una, `import { leerChangelog, entradaDe } from './_changelog.mjs';`. Nada más cambia fuera de `entrada()` y su comentario; las aserciones y los títulos de los tests no cambian. Alternativa descartada: dejar los tres imports sin uso y añadir el nuevo (el diff tocaría igualmente una línea de import, y quedaría código muerto). **Pregunta para el humano**: ¿se acepta el cambio de imports como parte de CA-2.3? Recomendación: aceptarlo. | Pendiente de decisión del humano |
+| F-SPEC-039-2 | **Título de un test de SPEC-036.** `tools/tests/changelog-spec-036.test.mjs` conserva el título «la entrada cita SPEC-036 y está bajo «Corregido» de la sección vigente»: desde 0.6.1 la entrada ya no está en la sección vigente. CA-2.3 impide cambiar nada fuera de la función, así que se deja. Es solo texto; la aserción es correcta. | EPIC-MANT, si se quiere (cosmético) |
 
 ## Cómo retomar (handoff)
 <!-- Estado real del trabajo para la siguiente sesión: qué está hecho, qué falta, dónde seguir. -->
+- Implementados CA-1 a CA-5 con sus tests. Base a80bfb7; rama `ft/SPEC-039-los-tests-del-changelog-buscan-la-seccion-de-su-entrada-y-se-abre-0-6-1`, sin push. Dos commits: CA-1 y CA-2 primero (la rama queda en verde), CA-3 y CA-4 después.
+- `npm test` 1349/1349 en verde, `npm run check` OK y `node core/scripts/valida.mjs` OK.
+- **La spec sigue en `en-progreso`** por la pregunta de F-SPEC-039-1. Con la respuesta del humano, si se acepta, el código no cambia y la spec pasa a `en-revision`.
+- El localizador es `tools/tests/_changelog.mjs`: `leerChangelog`, `entradaDe(texto, spec, { subseccion })` (devuelve `cabecera`, `version`, `publicada`, `texto`), `erroresCabeceras(texto)` y la fixture `conSeccionNueva(texto)` de CA-1 (b).
+- CA-2.4: `leerChangelog` lee la ruta de la variable `SDD_TEST_CHANGELOG` si está definida. El test «CA-2.4» de `changelog-localizador.test.mjs` escribe el texto de CA-1 (b) en un directorio temporal y ejecuta los tres tests tal cual (`node --test`) contra él. Lleva un control negativo: contra un CHANGELOG sin sus entradas tienen que fallar, para probar que leen la copia.
+- CA-3.1: el test «CA-3.1» de `changelog-cabeceras.test.mjs` fija que la sección de SPEC-037 es la primera del fichero, en 0.6.1 y justo encima de `## [0.6.0] — 2026-12-14`. Que hoy solo tenga `### Añadido` no lo fija ningún test, a propósito: la entrada de SPEC-038 puede ir en otra subsección al preparar la publicación. Se ve en el diff. CA-3.2: `git diff 6776c6d -- CHANGELOG.md` solo añade líneas (35).
+- Para reproducir: `node --test tools/tests/changelog-*.test.mjs`, y después `npm test` y `npm run check` (no a la vez: los dos reconstruyen `dist/`).
+- No se ejecutó `git config` en el repositorio ni en el worktree.
