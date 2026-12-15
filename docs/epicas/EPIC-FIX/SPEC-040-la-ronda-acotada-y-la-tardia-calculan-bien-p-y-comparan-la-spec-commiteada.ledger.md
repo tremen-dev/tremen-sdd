@@ -67,7 +67,7 @@ Los follow-ups del implementador:
 
 ## Cómo retomar (handoff)
 <!-- Estado real del trabajo para la siguiente sesión: qué está hecho, qué falta, dónde seguir. -->
-- Implementados CA-1 a CA-5 en la rama de la spec (base `c62d95a`). Falta la verificación.
+- Implementados CA-1 a CA-5 en la rama de la spec (base `c62d95a`). Verificada: GREEN el 2026-12-15 sobre `16a0eb7`, y la spec está en `hecho`. El siguiente paso es el PR de implementación.
 - Las dos rondas comparten el repo git (`repoDe`), la búsqueda de P (`primerosConVeredicto`) y la comparación con cada P (`compararConTodos`). Solo difieren en la frontera (`evaluarAcotada`) y en la spec frente a P (`evaluarTardia`, `specFrenteAP`).
 - Para ver en rojo los casos: copia los cuatro tests nuevos y `_rondas-fixtures.mjs` sobre un `git archive c62d95a` y ejecútalos allí.
-- Falta que la CI (Linux) ejecute CA-2 (g), que se salta en Windows. Aquí solo se ha comprobado que `rev-parse`, `show` y `rev-list` resuelven `:app/…` en un repo sin árbol de trabajo.
+- CA-2 (g), que se salta en Windows, pasó en la CI de Linux (run 49586775078, sobre `16a0eb7`).
