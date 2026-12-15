@@ -34,16 +34,20 @@ import {
 // Subcomandos de git que usa el script: todos de lectura.
 export const COMANDOS_GIT = Object.freeze(['rev-parse', 'merge-base', 'diff', 'show', 'rev-list']);
 const SHA = /^[0-9a-f]{7,40}$/i;
+// En `-- <ruta>`, git toma la ruta como un patrón (`[ab]`, `*`, `:!`). Con esto es
+// literal; las otras variables son incompatibles con ella si el entorno las trae.
+const RUTA_LITERAL = Object.freeze({ GIT_LITERAL_PATHSPECS: '1', GIT_GLOB_PATHSPECS: '0', GIT_NOGLOB_PATHSPECS: '0', GIT_ICASE_PATHSPECS: '0' });
 
-function git(args, cwd, env = {}) {
+function git(args, cwd) {
   if (!COMANDOS_GIT.includes(args[0])) throw new Error(`ronda-acotada: subcomando de git no permitido: ${args[0]}`);
-  const r = spawnSync('git', ['-c', 'core.quotepath=off', ...args], {
+  // `diff.autoRefreshIndex=false` haría que git diera por cambiado un fichero solo tocado.
+  const r = spawnSync('git', ['-c', 'core.quotepath=off', '-c', 'diff.autoRefreshIndex=true', ...args], {
     cwd,
     encoding: 'utf8',
     windowsHide: true,
     maxBuffer: 256 * 1024 * 1024,
     // Sin locks opcionales: `git diff` no refresca el índice, así que no escribe.
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C', LANGUAGE: 'C', ...env },
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C', LANGUAGE: 'C', ...RUTA_LITERAL },
   });
   return { ok: !r.error && r.status === 0, out: r.stdout ?? '' };
 }
@@ -53,14 +57,10 @@ const nombres = (r) => r.out.split('\0').filter(Boolean);
 // `diff.renames`), `--name-only` solo lista el destino y el origen borrado
 // escaparía de la frontera. `--no-relative`: con `diff.relative` y el proyecto
 // en un subdirectorio del repo, git callaría lo de fuera del subdirectorio.
-const ficherosCambiados = (cwd, ...refs) => nombres(git(['diff', '--name-only', '-z', '--no-renames', '--no-relative', ...refs], cwd));
-// En `-- <ruta>`, git toma la ruta como un patrón (`[ab]`, `*`, `:!`). Con esto es
-// literal; las otras variables son incompatibles con ella si el entorno las trae.
-const RUTA_LITERAL = Object.freeze({ GIT_LITERAL_PATHSPECS: '1', GIT_GLOB_PATHSPECS: '0', GIT_NOGLOB_PATHSPECS: '0', GIT_ICASE_PATHSPECS: '0' });
-const commitDe = (ref, cwd) => {
-  if (!ref || ref.startsWith('-')) return null;
-  const r = git(['rev-parse', '--verify', '-q', `${ref}^{commit}`], cwd);
-  return r.ok ? r.out.trim() : null;
+// null si git no ha podido comparar: no es lo mismo que «sin cambios» (ADR-017).
+const ficherosCambiados = (gitTop, ...refs) => {
+  const r = gitTop('diff', '--name-only', '-z', '--no-renames', '--no-relative', ...refs);
+  return r.ok ? nombres(r) : null;
 };
 
 // Directorio de docs de la spec: el padre del `epicas/` que la contiene.
@@ -75,15 +75,17 @@ function dirDocs(spec, raiz) {
 // { admisible, tipo, motivos: [{ codigo, ...vars }], desde, parcial, pendientes, nuevas, ledger }
 //   tipo:    'acotada' (spec en en-revision u otro estado) o 'tardia' (spec en hecho).
 //   desde:   H, el commit verificado que nombra el PARCIAL vigente (SPEC-033 CA-3).
-//   parcial: P, el primer commit desde H que trae ese PARCIAL como vigente; en la
-//            ronda tardía, el primer commit que trae el veredicto vigente (si hay
-//            varios paralelos, todos, separados por comas).
+//   parcial: P, el primer commit que trae el veredicto vigente; en la ronda acotada,
+//            entre los que descienden de H (si hay varios paralelos, todos, separados
+//            por comas).
 // `desde` (opcional) es solo una comprobación: si se da, tiene que ser H.
 export function evaluarRonda(rutaSpec, desde) {
   const motivos = [];
-  const spec = fs.realpathSync(path.resolve(rutaSpec));
-  const raiz = fs.realpathSync(exigirProyectoSdd(spec));
-  const idioma = idiomaDesde(path.dirname(spec));
+  const escrita = fs.realpathSync(path.resolve(rutaSpec));
+  const idioma = idiomaDesde(path.dirname(escrita));
+  const repo = repoDe(escrita, idioma);
+  const spec = repo?.spec ?? escrita;
+  const raiz = exigirProyectoSdd(spec);
   const { data, body } = parseFrontmatter(fs.readFileSync(spec, 'utf8'));
   const cas = leerCAs(body);
   // El estado de la spec decide la ronda (ADR-023 §3): hecho, la tardía.
@@ -99,25 +101,69 @@ export function evaluarRonda(rutaSpec, desde) {
     registro = path.resolve(raiz, lectura.config.registroManuales);
   }
 
-  const top = git(['rev-parse', '--show-toplevel'], raiz);
   const resultado = { tipo, motivos, desde: null, parcial: null, pendientes: [], nuevas: [] };
-  if (!top.ok) {
+  if (!repo) {
     motivos.push({ codigo: 'sin-repo' });
     return { ...resultado, admisible: false };
   }
-  if (tipo === 'tardia') return evaluarTardia({ resultado, desde, raizGit: top.out.replace(/\r?\n$/, ''), spec, cas, idioma });
-  const raizGit = fs.realpathSync(top.out.trim());
-  const rel = (p) => path.relative(raizGit, p).split(path.sep).join('/');
+  resultado.ledger = repo.ledgerRel;
+  if (tipo === 'tardia') return evaluarTardia({ resultado, desde, repo, cas });
+  return evaluarAcotada({ resultado, desde, repo, cas, docs: dirDocs(spec, raiz), id: data.id, registro });
+}
+
+// El repo git de la spec, para las dos rondas. null si no hay repo.
+//
+// Todo git corre en la raíz del repo git (`gitTop`), no en la del proyecto
+// (F-SPEC-038-8): git resuelve `-- <ruta>` desde el directorio en el que corre y
+// `<commit>:<ruta>` desde la raíz del repo. Con el proyecto en un subdirectorio, la
+// misma ruta no vale para las dos formas, y la que no casa no da error: no ve nada.
+//
+// Git distingue mayúsculas aunque el sistema de ficheros no lo haga. `spec` es la
+// ruta real nativa, con las mayúsculas del disco, se escriba como se escriba; si el
+// ledger no está en HEAD con ellas (el disco y git no coinciden), la ruta escrita.
+function repoDe(escrita, idioma) {
+  const r = git(['rev-parse', '--show-toplevel'], exigirProyectoSdd(escrita));
+  if (!r.ok) return null;
+  const top = fs.realpathSync.native(r.out.replace(/\r?\n$/, ''));
+  const gitTop = (...args) => git(args, top);
+  const rel = (p) => path.relative(top, p).split(path.sep).join('/');
+  // El id del blob de `ruta` en `commit`, o null si no está. No lee su contenido.
+  const oid = (commit, ruta) => {
+    const o = gitTop('rev-parse', '--verify', '-q', `${commit}:${ruta}`);
+    return o.ok ? o.out.trim() : null;
+  };
+  const nativa = fs.realpathSync.native(escrita);
+  const spec = [nativa, escrita].find((s) => oid('HEAD', rel(rutaLedger(s)))) ?? nativa;
   const ledger = rutaLedger(spec);
   const ledgerRel = rel(ledger);
-  const qa = `${rel(dirDocs(spec, raiz))}/_qa/${data.id}/`.replace(/^\//, '');
+  return {
+    gitTop,
+    rel,
+    spec,
+    specRel: rel(spec),
+    ledgerRel,
+    commitDe: (ref) => {
+      if (!ref || ref.startsWith('-')) return null;
+      const c = gitTop('rev-parse', '--verify', '-q', `${ref}^{commit}`);
+      return c.ok ? c.out.trim() : null;
+    },
+    oid,
+    esAntepasado: (a, b) => gitTop('merge-base', '--is-ancestor', a, b).ok,
+    ledgerEn: (commit) => {
+      const l = gitTop('show', `${commit}:${ledgerRel}`);
+      return l.ok ? leerLedger(l.out, idioma) : null;
+    },
+    ledgerDeTrabajo: () => leerLedger(fs.existsSync(ledger) ? fs.readFileSync(ledger, 'utf8') : '', idioma),
+  };
+}
+
+// La ronda acotada (ADR-020 §7), tras un PARCIAL. Lista todos los motivos.
+function evaluarAcotada({ resultado, desde, repo, cas, docs, id, registro }) {
+  const { motivos } = resultado;
+  const { gitTop, rel, ledgerRel, commitDe, esAntepasado, ledgerEn } = repo;
+  const qa = `${rel(docs)}/_qa/${id}/`.replace(/^\//, '');
   const registroRel = registro ? rel(registro) : null;
   const enFrontera = (f) => f === ledgerRel || f.startsWith(qa) || (registroRel !== null && f === registroRel);
-  resultado.ledger = ledgerRel;
-  const ledgerEn = (commit) => {
-    const r = git(['show', `${commit}:${ledgerRel}`], raiz);
-    return r.ok ? leerLedger(r.out, idioma) : null;
-  };
 
   // CA-3.1: H sale del veredicto PARCIAL vigente del ledger en HEAD (CA-2).
   const enHead = ledgerEn('HEAD');
@@ -127,121 +173,132 @@ export function evaluarRonda(rutaSpec, desde) {
   else if (!vigente) motivos.push({ codigo: 'sin-veredicto' });
   else if (vigente.tipo !== 'PARCIAL') motivos.push({ codigo: 'vigente-no-parcial', tipo: vigente.tipo, linea: vigente.linea });
   else if (!vigente.commit) motivos.push({ codigo: 'parcial-sin-commit', linea: vigente.linea });
-  else if (!(h = commitDe(vigente.commit, raiz))) motivos.push({ codigo: 'parcial-inexistente', commit: vigente.commit });
-  else if (!git(['merge-base', '--is-ancestor', h, 'HEAD'], raiz).ok) {
+  else if (!(h = commitDe(vigente.commit))) motivos.push({ codigo: 'parcial-inexistente', commit: vigente.commit });
+  else if (!esAntepasado(h, 'HEAD')) {
     motivos.push({ codigo: 'parcial-no-antepasado', commit: vigente.commit });
     h = null;
   }
 
   // `--desde` es opcional; si se da, tiene que resolver a H.
   if (desde !== undefined) {
-    const d = commitDe(desde, raiz);
+    const d = commitDe(desde);
     if (!d) motivos.push({ codigo: 'desde-inexistente', desde: desde ?? '' });
-    else if (!git(['merge-base', '--is-ancestor', d, 'HEAD'], raiz).ok) motivos.push({ codigo: 'desde-no-antepasado', desde });
+    else if (!esAntepasado(d, 'HEAD')) motivos.push({ codigo: 'desde-no-antepasado', desde });
     else if (h && d !== h) motivos.push({ codigo: 'desde-distinto', desde, commit: h });
   }
   if (!h) return { ...resultado, admisible: false };
   resultado.desde = h;
 
   // CA-3.2: la frontera de ADR-020 §7 se calcula desde H (H..HEAD y lo no commiteado).
-  const cambiados = new Set([
-    ...ficherosCambiados(raiz, h, 'HEAD'),
-    ...ficherosCambiados(raiz, 'HEAD'),
-  ]);
+  const enCommits = ficherosCambiados(gitTop, h, 'HEAD');
+  const enTrabajo = ficherosCambiados(gitTop, 'HEAD');
+  if (!enCommits) motivos.push({ codigo: 'frontera-sin-comparar', commit: h });
+  if (!enTrabajo) motivos.push({ codigo: 'trabajo-sin-comparar' });
+  const cambiados = new Set([...enCommits ?? [], ...enTrabajo ?? []]);
   for (const f of [...cambiados].sort()) if (!enFrontera(f)) motivos.push({ codigo: 'fuera-de-frontera', fichero: f });
 
-  // CA-3.3: P, el primer commit desde H hacia HEAD, siguiendo la historia del
-  // ledger, cuyo ledger trae ese PARCIAL (la misma cabecera) como vigente.
-  let p = null;
-  let enP = null;
-  for (const c of git(['rev-list', '--reverse', '--ancestry-path', `${h}..HEAD`, '--', ledgerRel], raiz).out.split('\n').filter(Boolean)) {
-    const l = ledgerEn(c);
-    if (l?.veredictos[0]?.texto === vigente.texto) { p = c; enP = l; break; }
+  // CA-3.3: P, el primer commit que trae ese PARCIAL (la misma cabecera) como
+  // vigente, entre los que descienden de H. Si hay varios paralelos, contra todos.
+  const busqueda = primerosConVeredicto(repo, vigente.texto);
+  if (busqueda.ilegibles.length) {
+    motivos.push(...busqueda.ilegibles);
+    return { ...resultado, admisible: false };
   }
-  if (!p) {
+  const primeros = busqueda.primeros.filter(({ commit }) => esAntepasado(h, commit));
+  if (!primeros.length) {
     motivos.push({ codigo: 'sin-p', commit: h });
     return { ...resultado, admisible: false };
   }
-  resultado.parcial = p;
+  resultado.parcial = primeros.map((x) => x.commit).join(', ');
 
   // CA-3.4: la ronda no admite reescribir el veredicto que la justifica.
-  const hoy = leerLedger(fs.existsSync(ledger) ? fs.readFileSync(ledger, 'utf8') : '', idioma);
-  if (hoy.veredictos[0]?.texto !== vigente.texto) motivos.push({ codigo: 'veredicto-cambiado', commit: p });
+  const hoy = repo.ledgerDeTrabajo();
+  if (hoy.veredictos[0]?.texto !== vigente.texto) motivos.push({ codigo: 'veredicto-cambiado', commit: resultado.parcial });
 
   // SPEC-032 CA-7: matriz y evidencia, contra las de P.
-  const r = compararRonda(cas, enP, hoy);
-  motivos.push(...r.motivos);
-  resultado.pendientes = r.pendientes;
-  resultado.nuevas = r.nuevas;
-  // CA-4 (F-SPEC-032-8): las filas nuevas pasan la validación de evidencia del
-  // lector, con el mismo catálogo que valida.mjs.
-  for (const e of erroresEvidencia(cas, { ...hoy, evidencia: { filas: r.nuevas } })) {
-    motivos.push({ codigo: 'evidencia', error: e.codigo, ca: e.ca, linea: e.linea, columna: e.columna, vars: e.vars });
-  }
+  compararConTodos({ resultado, primeros, comparar: compararRonda, cas, hoy });
   // ADR-020 §7: la evidencia nueva se produjo sobre H o sobre un commit al que
   // solo separan de H cambios dentro de la frontera.
-  for (const fila of r.nuevas) {
-    const c = SHA.test(fila.commit) ? commitDe(fila.commit, raiz) : null;
-    if (!c) { motivos.push({ codigo: 'commit-inexistente', ca: fila.ca, commit: fila.commit, linea: fila.linea }); continue; }
-    const fuera = ficherosCambiados(raiz, h, c).filter((f) => !enFrontera(f));
-    if (fuera.length) motivos.push({ codigo: 'commit-otro-codigo', ca: fila.ca, commit: fila.commit, linea: fila.linea, ficheros: fuera.join(', ') });
+  for (const fila of resultado.nuevas) {
+    const c = commitDeFila(repo, fila, motivos);
+    if (!c) continue;
+    const fuera = ficherosCambiados(gitTop, h, c)?.filter((f) => !enFrontera(f));
+    if (!fuera) motivos.push({ codigo: 'commit-sin-comparar', ca: fila.ca, commit: fila.commit, linea: fila.linea });
+    else if (fuera.length) motivos.push({ codigo: 'commit-otro-codigo', ca: fila.ca, commit: fila.commit, linea: fila.linea, ficheros: fuera.join(', ') });
   }
   return { ...resultado, admisible: motivos.length === 0 };
 }
 
+// Matriz y evidencia de trabajo contra las de cada P, con `comparar` (compararRonda
+// o compararRondaTardia, del lector): motivos sin repetir, CA pendientes y filas
+// nuevas. Las filas nuevas pasan además la validación de evidencia del lector, con
+// el mismo catálogo que valida.mjs (F-SPEC-032-8).
+function compararConTodos({ resultado, primeros, comparar, cas, hoy }) {
+  const distintos = new Map();
+  const pendientes = new Set();
+  for (const { ledger } of primeros) {
+    const r = comparar(cas, ledger, hoy);
+    for (const m of r.motivos) distintos.set(JSON.stringify(m), m);
+    for (const ca of r.pendientes) pendientes.add(ca);
+    // Las filas nuevas son las del final de la tabla: la lista más larga trae a las demás.
+    if (r.nuevas.length > resultado.nuevas.length) resultado.nuevas = r.nuevas;
+  }
+  resultado.motivos.push(...distintos.values());
+  resultado.pendientes = cas.map((c) => c.id).filter((id) => pendientes.has(id));
+  for (const e of erroresEvidencia(cas, { ...hoy, evidencia: { filas: resultado.nuevas } })) {
+    resultado.motivos.push({ codigo: 'evidencia', error: e.codigo, ca: e.ca, linea: e.linea, columna: e.columna, vars: e.vars });
+  }
+}
+
+// El commit de una fila de evidencia; si no existe, null y su motivo.
+function commitDeFila(repo, fila, motivos) {
+  const c = SHA.test(fila.commit) ? repo.commitDe(fila.commit) : null;
+  if (!c) motivos.push({ codigo: 'commit-inexistente', ca: fila.ca, commit: fila.commit, linea: fila.linea });
+  return c;
+}
+
 // Los primeros commits de la historia del ledger alcanzable desde HEAD cuyo ledger
-// trae `texto` como cabecera del veredicto vigente (ADR-023 §3, punto 2): los que
-// lo traen sin que lo traiga ninguno de sus antepasados. [{ commit, ledger }], por
-// SHA. Casi siempre es uno; son varios si ramas paralelas lo traen por separado
-// (por ejemplo, el cierre en su rama y su squash). «Primero» sale de la relación de
-// antepasados, no del orden en que git lista los commits: no depende del orden de
-// los merges ni de las fechas.
+// trae `texto` como cabecera del veredicto vigente (ADR-023 §3, punto 2, y SPEC-033
+// CA-3.3): los que lo traen sin que lo traiga ninguno de sus antepasados. Van en
+// `primeros`, [{ commit, ledger }], por SHA. Casi siempre es uno; son varios si ramas
+// paralelas lo traen por separado (por ejemplo, el cierre en su rama y su squash).
+// «Primero» sale de la relación de antepasados, no del orden en que git lista los
+// commits: no depende del orden de los merges ni de las fechas.
 //
 // Con `--full-history`: sin él, en un merge cuyo ledger es igual al de un padre, git
 // solo sigue a ese padre y puede ocultar el commit buscado. La primera lista son
 // los commits que cambian el ledger, los únicos que pueden ser el primero; la
 // segunda añade los merges (`--parents`), que hacen falta para saber quién
 // desciende de quién, con los antepasados delante (`--topo-order --reverse`).
-function primerosConVeredicto({ gitTop, ledgerRel, ledgerEn, texto }) {
-  const historia = (...opciones) => gitTop('rev-list', '--full-history', ...opciones, 'HEAD', '--', ledgerRel).out.split('\n').filter(Boolean);
+//
+// `ilegibles`: un motivo por cada commit que tiene el ledger y cuyo contenido git no
+// puede leer. Podría ser el primero, así que no se sabe cuál es P: la ronda se cierra.
+function primerosConVeredicto({ gitTop, oid, ledgerRel, ledgerEn }, texto) {
+  const historia = (...opciones) => {
+    const r = gitTop('rev-list', '--full-history', ...opciones, 'HEAD', '--', ledgerRel);
+    return r.ok ? r.out.split('\n').filter(Boolean) : [];
+  };
   const cambian = new Set(historia());
   const desciende = new Set(); // commits que traen el veredicto o descienden de uno que lo trae
   const primeros = [];
+  const ilegibles = [];
   for (const linea of historia('--parents', '--topo-order', '--reverse')) {
     const [commit, ...padres] = linea.split(' ');
     if (padres.some((x) => desciende.has(x))) { desciende.add(commit); continue; }
     if (!cambian.has(commit)) continue;
     const l = ledgerEn(commit);
+    if (!l && oid(commit, ledgerRel)) ilegibles.push({ codigo: 'ledger-sin-leer', ledger: ledgerRel, commit });
     if (l?.veredictos[0]?.texto !== texto) continue;
     desciende.add(commit);
     primeros.push({ commit, ledger: l });
   }
-  return primeros.sort((a, b) => (a.commit < b.commit ? -1 : 1));
+  return { primeros: primeros.sort((a, b) => (a.commit < b.commit ? -1 : 1)), ilegibles };
 }
 
 // La ronda tardía (ADR-023 §3), para una spec en `hecho`. Lista todos los motivos.
-//
-// Todo git corre aquí en la raíz del repo git (`gitTop`), no en la del proyecto
-// (F-V-2): git resuelve `-- <ruta>` desde el directorio en el que corre y
-// `<commit>:<ruta>` desde la raíz del repo. Con el proyecto en un subdirectorio, la
-// misma ruta no vale para las dos formas, y la que no casa no da error: no ve nada.
-// Las rutas salen de las dos rutas reales nativas: en un sistema de ficheros que no
-// distingue mayúsculas, git sí las distingue.
-function evaluarTardia({ resultado, desde, raizGit, spec, cas, idioma }) {
+function evaluarTardia({ resultado, desde, repo, cas }) {
   const { motivos } = resultado;
-  const top = fs.realpathSync.native(raizGit);
-  const gitTop = (...args) => git(args, top, RUTA_LITERAL);
-  const specReal = fs.realpathSync.native(spec);
-  const ledger = rutaLedger(specReal);
-  const rel = (p) => path.relative(top, p).split(path.sep).join('/');
-  const specRel = rel(specReal);
-  const ledgerRel = rel(ledger);
-  resultado.ledger = ledgerRel;
-  const ledgerEn = (commit) => {
-    const r = gitTop('show', `${commit}:${ledgerRel}`);
-    return r.ok ? leerLedger(r.out, idioma) : null;
-  };
-  const fin = () => ({ ...resultado, admisible: motivos.length === 0 });
+  const { gitTop, specRel, ledgerRel, ledgerEn } = repo;
   // `--desde` no aplica: no hay commit verificado ni frontera.
   if (desde !== undefined) motivos.push({ codigo: 'tardia-desde', desde: desde ?? '' });
 
@@ -255,7 +312,11 @@ function evaluarTardia({ resultado, desde, raizGit, spec, cas, idioma }) {
 
   // P: el primer commit de la historia del ledger que trae ese veredicto. Si hay
   // varios paralelos, la ronda tiene que cumplir las condiciones contra todos.
-  const primeros = primerosConVeredicto({ gitTop, ledgerRel, ledgerEn, texto: vigente.texto });
+  const { primeros, ilegibles } = primerosConVeredicto(repo, vigente.texto);
+  if (ilegibles.length) {
+    motivos.push(...ilegibles);
+    return { ...resultado, admisible: false };
+  }
   if (!primeros.length) {
     motivos.push({ codigo: 'tardia-sin-p' });
     return { ...resultado, admisible: false };
@@ -263,39 +324,28 @@ function evaluarTardia({ resultado, desde, raizGit, spec, cas, idioma }) {
   resultado.parcial = primeros.map((x) => x.commit).join(', ');
 
   // Punto 2: la cabecera del veredicto vigente no ha cambiado en el ledger de trabajo.
-  const hoy = leerLedger(fs.existsSync(ledger) ? fs.readFileSync(ledger, 'utf8') : '', idioma);
+  const hoy = repo.ledgerDeTrabajo();
   if (hoy.veredictos[0]?.texto !== vigente.texto) motivos.push({ codigo: 'tardia-veredicto-cambiado', commit: resultado.parcial });
 
-  const pendientes = new Set();
-  const deP = new Map(); // motivos contra cada P, sin repetir
-  for (const { commit, ledger: enP } of primeros) {
+  for (const { commit } of primeros) {
     // Punto 3: la spec es la de P, byte a byte (lo commiteado y lo que no). Si git
     // no puede compararla, no se sabe: la ronda no es admisible.
-    const dif = gitTop('diff', '--name-only', '-z', '--no-renames', '--no-relative', commit, '--', specRel);
-    if (!dif.ok) motivos.push({ codigo: 'tardia-spec-sin-comparar', spec: specRel, commit });
-    else if (nombres(dif).length) motivos.push({ codigo: 'tardia-spec-cambiada', spec: specRel, commit });
-    // Puntos 4 a 6: matriz y evidencia contra P, del lector.
-    const r = compararRondaTardia(cas, enP, hoy);
-    for (const m of r.motivos) deP.set(JSON.stringify(m), m);
-    for (const ca of r.pendientes) pendientes.add(ca);
-    // Las filas nuevas son las del final de la tabla: la lista más larga trae a las demás.
-    if (r.nuevas.length > resultado.nuevas.length) resultado.nuevas = r.nuevas;
+    const cambios = ficherosCambiados(gitTop, commit, '--', specRel);
+    if (!cambios) motivos.push({ codigo: 'tardia-spec-sin-comparar', spec: specRel, commit });
+    else if (cambios.length) motivos.push({ codigo: 'tardia-spec-cambiada', spec: specRel, commit });
   }
-  motivos.push(...deP.values());
-  resultado.pendientes = cas.map((c) => c.id).filter((id) => pendientes.has(id));
-  for (const e of erroresEvidencia(cas, { ...hoy, evidencia: { filas: resultado.nuevas } })) {
-    motivos.push({ codigo: 'evidencia', error: e.codigo, ca: e.ca, linea: e.linea, columna: e.columna, vars: e.vars });
-  }
+  // Puntos 4 a 6: matriz y evidencia contra P, del lector.
+  compararConTodos({ resultado, primeros, comparar: compararRondaTardia, cas, hoy });
   // Punto 6: el Commit de cada fila nueva existe y en él la spec ya está en hecho.
   for (const fila of resultado.nuevas) {
-    const c = SHA.test(fila.commit) ? commitDe(fila.commit, top) : null;
-    if (!c) { motivos.push({ codigo: 'commit-inexistente', ca: fila.ca, commit: fila.commit, linea: fila.linea }); continue; }
+    const c = commitDeFila(repo, fila, motivos);
+    if (!c) continue;
     const enC = gitTop('show', `${c}:${specRel}`);
     const estado = enC.ok ? parseFrontmatter(enC.out).data.estado : null;
     if (!enC.ok) motivos.push({ codigo: 'tardia-commit-sin-spec', ca: fila.ca, commit: fila.commit, linea: fila.linea, spec: specRel });
     else if (estado !== 'hecho') motivos.push({ codigo: 'tardia-commit-no-hecho', ca: fila.ca, commit: fila.commit, linea: fila.linea, estado: estado ?? '' });
   }
-  return fin();
+  return { ...resultado, admisible: motivos.length === 0 };
 }
 
 // Texto de un motivo, desde el catálogo del núcleo.
