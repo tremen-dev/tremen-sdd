@@ -37,10 +37,9 @@ entrada que falta en el CHANGELOG.
 
 - **sdd-implementador**: implementa los CA en `ft/SPEC-039-…`, con TDD. Escribe también la
   entrada de SPEC-037 (CA-4; ver Notas para el gate humano, «Quién escribe la entrada»).
-- **Quien publica**: al cortar 0.6.1, renombrar la cabecera a `## [0.6.1] — fecha` no rompe
-  ningún test.
-- **Quien escriba la entrada de una spec futura** (SPEC-038, la primera): la pone en la
-  sección sin publicar vigente y su test usa el mismo localizador.
+- **Quien prepare la publicación de 0.6.1**: escribe la entrada de SPEC-038 en esta sección
+  (Decisiones del gate, 4), sube `package.json` (Decisiones del gate, 3) y renombra la
+  cabecera a `## [0.6.1] — fecha`, sin que se rompa ningún test.
 
 ## Criterios de aceptación
 
@@ -182,16 +181,14 @@ Convenciones:
 Aparcado a propósito, no por descuido:
 - **La sección suelta `## [Sin publicar] — 0.4.0`** (línea 236, debajo de `[0.5.0]`). La
   etiqueta `v0.4.0` no existe, y la sección remite a una «entrada de 0.3.1» que el
-  CHANGELOG no tiene. Arreglarla no es mecánico: hay que decidir si 0.4.0 se publicó dentro
-  de 0.5.0 o no se publicó nunca, y qué se dice de 0.3.1. CA-3.4 la deja pasar a propósito.
-  Ver P-2.
-- **Subir `package.json` y `plugin.json` a 0.6.1.** En 0.6.0 se hizo al cortar la versión
-  (commit `22020e4`), no al abrir la sección, y `tools/publica.mjs` toma la versión de ahí.
-  Ver P-3.
-- **La entrada de SPEC-038.** SPEC-038 no tiene CA de CHANGELOG; su entrada irá en esta
-  misma sección cuando se integre. Ver P-4.
-- **Una regla general sobre quién escribe la entrada del CHANGELOG de cada spec.** SPEC-037
-  se cerró sin entrada porque su spec no la pedía. Ver P-4.
+  CHANGELOG no tiene. Queda como está, y no se abre ninguna entrada en EPIC-MANT para ella
+  (Decisiones del gate, 2). CA-3.4 la deja pasar a propósito.
+- **Subir `package.json` y `plugin.json` a 0.6.1.** Se hace al cortar la versión, como en
+  0.6.0 (commit `22020e4`), no en esta spec (Decisiones del gate, 3).
+- **La entrada de SPEC-038.** La escribe quien prepare la publicación de 0.6.1, no esta spec
+  (Decisiones del gate, 4).
+- **Una regla general sobre quién escribe la entrada del CHANGELOG de cada spec.** No se
+  abre en EPIC-MANT (Decisiones del gate, 4).
 - **Pasar el test de SPEC-029 al localizador.** Ya hace lo que se pide; tocarlo no aporta.
 
 ## Notas para el gate humano
@@ -205,23 +202,20 @@ Aparcado a propósito, no por descuido:
   primero, la rama queda en rojo entre commits. CA-1 (b) es el test que falla con los
   localizadores de hoy.
 - **CA-3 añade un test que antes no existía** (forma y orden de las cabeceras). Es pequeño
-  y es lo que hoy no comprueba nadie al abrir una sección. Si el humano no lo quiere, CA-3
-  se queda en el punto 1 y 2 (abrir la sección) y CA-3.3 y 3.4 salen.
+  y es lo que hoy no comprueba nadie al abrir una sección. Se queda (Decisiones del gate, 5).
 - Ningún CA es `[manual]`: todo se observa antes del merge.
 
-### Preguntas para el humano
+## Decisiones del gate
 
-- **P-1 — ¿0.6.1 o 0.7.0?** SPEC-037 añade funcionalidad y una guarda nueva en
-  `hecho`. Con el criterio que se ha seguido (0.5.0 → 0.6.0 por funcionalidad nueva),
-  Versionado Semántico pide 0.7.0; en 0.y.z cualquier cambio vale, así que 0.6.1 no es un
-  error. **Recomendación**: mantener lo que decidiste (0.6.1) si es a propósito; si no, la
-  spec solo cambia en la cabecera de CA-3.1, porque los tests no fijan la versión.
-- **P-2 — La sección suelta de 0.4.0.** **Recomendación**: dejarla fuera de esta spec y
-  abrir una entrada de EPIC-MANT para decidir su historia (renombrarla o fundirla en 0.5.0
-  y quitar la referencia a 0.3.1).
-- **P-3 — ¿Cuándo sube `package.json` a 0.6.1?** **Recomendación**: al cortar la versión,
-  como en 0.6.0, no en esta spec. Así `main` no dice 0.6.1 mientras no esté publicada.
-- **P-4 — La entrada de SPEC-038 y las siguientes.** **Recomendación**: que el
-  orquestador, al integrar SPEC-038, pida su entrada en esta sección; y, aparte, una
-  entrada de EPIC-MANT para que el arquitecto incluya un CA de CHANGELOG en toda spec que
-  cambie algo para quien actualiza, como se hizo en SPEC-034 a SPEC-036.
+El humano (Alberto Fojo) respondió el 2026-12-15 a las preguntas del arquitecto. Quedan
+cerradas así; no hay preguntas abiertas.
+
+1. **La versión es 0.6.1** (P-1). Se valoró 0.7.0, porque SPEC-037 añade funcionalidad y
+   una guarda nueva en `hecho`; en 0.y.z, 0.6.1 también vale y el humano la mantiene.
+2. **La sección suelta `[Sin publicar] — 0.4.0` queda fuera** (P-2), sin entrada nueva en
+   EPIC-MANT, por agilidad. Ver Fuera de alcance.
+3. **`package.json` sube a 0.6.1 al cortar la versión** (P-3), como en 0.6.0, no en esta
+   spec. CA-5.2 lo comprueba.
+4. **La entrada de SPEC-038 la escribe quien prepare la publicación de 0.6.1** (P-4). Esta
+   spec no la incluye, y no se abre ninguna regla general sobre el CHANGELOG en EPIC-MANT.
+5. **El test de cabeceras se queda** (CA-3.3 y CA-3.4).
