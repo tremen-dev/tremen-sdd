@@ -811,3 +811,53 @@ export function compararRonda(cas, enV, hoy) {
   });
   return { motivos, pendientes, nuevas: filasHoy.slice(filasV.length) };
 }
+
+// --- Ronda tardía (ADR-023 §3; SPEC-038 CA-1) ---
+
+// Compara el ledger en P, el primer commit desde el que el veredicto vigente no
+// ha cambiado (`enP`), con el ledger de trabajo (`hoy`), los dos de leerLedger,
+// para una spec en `hecho`. Devuelve
+//   { motivos: [{ codigo, ...vars }], pendientes: [pasos abiertos en P, en el
+//     orden de la spec], nuevas: [filas de evidencia nuevas] }.
+// ADR-023 §3, puntos 4 a 6 (sin git): las filas de la matriz de los CA que en P no
+// eran pasos abiertos no cambian, no se añaden ni se borran filas, en P había al
+// menos un paso abierto, la evidencia solo crece y cada fila nueva es de un paso
+// abierto en P. Un paso abierto puede cambiar como quiera (a ✅, a n-a…): eso lo
+// juzga el verificador. Qué commit es cada fila nueva lo comprueba quien llama.
+export function compararRondaTardia(cas, enP, hoy) {
+  const motivos = [];
+  for (const [nombre, l] of [['P', enP], ['hoy', hoy]]) {
+    for (const e of l.errores) motivos.push({ codigo: 'ledger', donde: nombre, error: e.codigo, ...e.vars });
+  }
+  if (!enP.matriz || !hoy.matriz) return { motivos, pendientes: [], nuevas: [] };
+
+  const pasos = new Set(cas.filter(esPaso).map((c) => c.id));
+  const abiertos = cas.filter((c) => pasos.has(c.id) && !caCerrado(enP, c.id)).map((c) => c.id);
+  if (!abiertos.length) motivos.push({ codigo: 'tardia-nada-abierto' });
+
+  // La matriz: mismas filas; las que no eran pasos abiertos en P, idénticas.
+  const idsP = enP.matriz.filas.map((f) => f.id);
+  for (const f of enP.matriz.filas) {
+    const ahora = filasDe(hoy, f.id);
+    if (!ahora.length) motivos.push({ codigo: 'tardia-fila-borrada', ca: f.id });
+    else if (!abiertos.includes(f.id) && !mismasCeldas(f.celdas, ahora[0].celdas)) {
+      motivos.push({ codigo: 'tardia-fila-cambiada', ca: f.id, antes: f.celdas.join(' | '), ahora: ahora[0].celdas.join(' | ') });
+    }
+  }
+  for (const f of hoy.matriz.filas.filter((x) => !idsP.includes(x.id))) motivos.push({ codigo: 'tardia-fila-nueva', ca: f.id });
+
+  // La evidencia: las filas de P, iguales y en el mismo orden, delante de las nuevas.
+  const filasP = enP.evidencia?.filas ?? [];
+  const filasHoy = hoy.evidencia?.filas ?? [];
+  filasP.forEach((f, i) => {
+    if (!filasHoy[i] || !mismasCeldas(f.celdas, filasHoy[i].celdas)) {
+      motivos.push({ codigo: 'tardia-evidencia-cambiada', ca: f.ca, fila: f.celdas.join(' | ') });
+    }
+  });
+  const nuevas = filasHoy.slice(filasP.length);
+  for (const f of nuevas) {
+    if (abiertos.includes(f.ca)) continue;
+    motivos.push({ codigo: pasos.has(f.ca) ? 'tardia-evidencia-cerrado' : 'tardia-evidencia-no-paso', ca: f.ca, linea: f.linea });
+  }
+  return { motivos, pendientes: abiertos, nuevas };
+}

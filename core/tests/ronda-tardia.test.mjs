@@ -1,0 +1,326 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import {
+  CUERPO_F, CUERPO_SIN_MODELO, ESTADOS_F, EVIDENCIA_F, CASILLAS_F, CODIGO_F, ledgerF, raizTemporal, escribeSpec, valida,
+} from './_tras-merge-fixtures.mjs';
+import { repo, commitTodo, escribe, git, ronda, cabeceraVeredicto, filaEvidencia } from './_evidencia-fixtures.mjs';
+
+// SPEC-038 CA-1 (ADR-023 §3): con la spec en `hecho`, ronda-acotada.mjs aplica la
+// ronda tardía: sin frontera de diff; la referencia es P, el primer commit de la
+// historia del ledger alcanzable desde HEAD desde el que el veredicto vigente no
+// ha cambiado. Repos git temporales con la fixture F de SPEC-037; nunca el árbol real.
+//
+// El repo R: H (código y ledger del implementador, spec en en-revision), G (el
+// cierre: spec en hecho, GREEN vigente, CA-3 y CA-4 en ⏳ y las casillas de F),
+// M (core/lib/x.mjs, trabajo de otra spec) y E (una fila de evidencia de CA-3,
+// con Commit M).
+const IMPLEMENTADOR = Object.fromEntries(Object.keys(ESTADOS_F).map((ca) => [ca, '❌']));
+const GREEN = (H) => cabeceraVeredicto('GREEN', [`commit ${H}`], { fecha: '2026-12-10' });
+const RESUMEN_G = 'Pasada completa sin hallazgos; CA-3 y CA-4 quedan como pasos tras el merge.';
+const fila = (ca, commit, { ejecuto = 'Alberto Fojo', observado = 'la consulta devuelve 0', fecha = '2026-12-15', entorno = '' } = {}) =>
+  filaEvidencia(ca, entorno, ejecuto, observado, commit, fecha, '');
+
+// Ledger tras G con cambios: `estados`, `evidencia` (filas que van detrás de las
+// de F), `casillas` y `veredicto` (por defecto, el GREEN de G).
+function ledgerR(R, { estados = {}, evidencia = [], casillas = CASILLAS_F, veredicto = R.veredicto, base = EVIDENCIA_F } = {}) {
+  return ledgerF({ estados: { ...ESTADOS_F, ...estados }, evidencia: [...base, ...evidencia], casillas, codigo: CODIGO_F, veredicto });
+}
+
+// Construye R. `squash`: H y G en un único commit S. `cuerpo`: la spec (F por
+// defecto). `vigente`: la cabecera del veredicto de G (por defecto, el GREEN).
+// `estadosG`: la matriz de G.
+function repoR({ squash = false, cuerpo = CUERPO_F, vigente, estadosG = {}, conE = true } = {}) {
+  const r = raizTemporal();
+  const R = { ...r };
+  escribe(r.raiz, 'core/lib/x.mjs', 'export const x = 1;\n');
+  if (!squash) {
+    Object.assign(R, escribeSpec(r, { estado: 'en-revision', cuerpo, ledger: ledgerF({ estados: IMPLEMENTADOR, evidencia: [], casillas: [], codigo: [] }) }));
+    R.H = repo(r.raiz);
+  }
+  Object.assign(R, escribeSpec(r, { estado: 'hecho', cuerpo }));
+  R.veredicto = [vigente ?? GREEN(R.H ?? '1a2b3c4'), RESUMEN_G];
+  fs.writeFileSync(R.ledger, ledgerR(R, { estados: estadosG }));
+  if (squash) R.S = repo(r.raiz);
+  else R.G = commitTodo(r.raiz, 'G: cierre del verificador');
+  escribe(r.raiz, 'core/lib/x.mjs', 'export const x = 2;\n');
+  R.M = commitTodo(r.raiz, 'M: trabajo de otra spec');
+  if (conE) {
+    R.filaE = fila('CA-3', R.M);
+    fs.writeFileSync(R.ledger, ledgerR(R, { estados: estadosG, evidencia: [R.filaE] }));
+    R.E = commitTodo(r.raiz, 'E: evidencia de CA-3');
+  }
+  R.spec = R.spec ?? path.join(r.epica, 'SPEC-001-x.md');
+  return R;
+}
+// El ledger de trabajo de R tras E, con cambios.
+const trabajo = (R, opciones = {}) => fs.writeFileSync(R.ledger, ledgerR(R, { evidencia: [R.filaE], ...opciones }));
+
+const admisible = (r) => assert.equal(r.code, 0, r.out);
+function noAdmisible(r, ...nombra) {
+  assert.notEqual(r.code, 0, r.out);
+  for (const re of nombra) assert.match(r.out, re);
+}
+// La lista de pasos a juzgar de la salida: { CA: n filas }.
+const juzgar = (out) => Object.fromEntries([...out.matchAll(/^ - (CA-\d+): (\d+) fila/gm)].map((m) => [m[1], Number(m[2])]));
+
+// --- CA-1.1 y CA-1.2 ---
+
+test('CA-1 (a): R tal cual es admisible: lista CA-3 con su fila nueva y CA-4 sin filas, aunque M cambie core/lib/x.mjs', () => {
+  const R = repoR();
+  const r = ronda(R);
+  admisible(r);
+  assert.match(r.out, /ronda tardía admisible/);
+  assert.deepEqual(juzgar(r.out), { 'CA-3': 1, 'CA-4': 0 });
+  assert.ok(r.out.includes(R.filaE), `muestra la fila nueva:\n${r.out}`);
+  assert.ok(r.out.includes(R.G), 'P es G');
+  assert.doesNotMatch(r.out, /core\/lib\/x\.mjs/);
+});
+
+test('CA-1 (b): en el ledger de trabajo CA-3 pasa a ✅ y su casilla a [x]: admisible', () => {
+  const R = repoR();
+  trabajo(R, { estados: { 'CA-3': '✅' }, casillas: CASILLAS_F.map((l) => l.replace('- [ ] CA-3', '- [x] CA-3')) });
+  admisible(ronda(R));
+  assert.equal(valida(R).code, 0, valida(R).out);
+});
+
+for (const [ca, celda] of [['CA-1', '✅ [desviación]'], ['CA-5', '⏳']]) {
+  test(`CA-1 (c): cambia la fila de ${ca} en la matriz: no admisible y nombra el CA`, () => {
+    const R = repoR();
+    trabajo(R, { estados: { [ca]: celda } });
+    noAdmisible(ronda(R), new RegExp(`${ca}\\b`), /tardía NO admisible/);
+  });
+}
+
+test('CA-1 (c): cambia la celda Verif. de CA-5 (cerrado en G): no admisible', () => {
+  const R = repoR();
+  fs.writeFileSync(R.ledger, ledgerR(R, { evidencia: [R.filaE] }).replace('| CA-5 | x.mjs | x.test.mjs | ok |', '| CA-5 | x.mjs | x.test.mjs | ok, revisado |'));
+  noAdmisible(ronda(R), /CA-5/, /ok, revisado/);
+});
+
+test('CA-1 (d): se añade una fila a la matriz: no admisible', () => {
+  const R = repoR();
+  trabajo(R, { estados: { 'CA-7': '✅' } });
+  noAdmisible(ronda(R), /CA-7/);
+});
+
+test('CA-1 (d): se borra una fila de la matriz: no admisible', () => {
+  const R = repoR();
+  const { 'CA-6': _, ...sin } = ESTADOS_F;
+  fs.writeFileSync(R.ledger, ledgerF({ estados: sin, evidencia: [...EVIDENCIA_F, R.filaE], casillas: CASILLAS_F, veredicto: R.veredicto }));
+  noAdmisible(ronda(R), /CA-6/);
+});
+
+test('CA-1 (e): se cambia una fila de evidencia que ya estaba en G: no admisible', () => {
+  const R = repoR();
+  trabajo(R, { base: [EVIDENCIA_F[0].replace('el panel muestra el recurso', 'otra cosa'), EVIDENCIA_F[1]] });
+  noAdmisible(ronda(R), /CA-2/, /evidencia/);
+});
+
+test('CA-1 (e): se borra una fila de evidencia que ya estaba en G: no admisible', () => {
+  const R = repoR();
+  trabajo(R, { base: [EVIDENCIA_F[1]] });
+  noAdmisible(ronda(R), /evidencia/);
+});
+
+for (const [ca, motivo] of [['CA-5', /cerrado/], ['CA-2', /no es un paso/]]) {
+  test(`CA-1 (f): una fila nueva de ${ca}: no admisible y nombra el CA`, () => {
+    const R = repoR();
+    trabajo(R, { evidencia: [R.filaE, fila(ca, R.M, { observado: 'algo observado' })] });
+    noAdmisible(ronda(R), new RegExp(`${ca}\\b`), motivo);
+  });
+}
+
+test('CA-1 (g): la fila nueva con Commit H (la spec no está en hecho en H): no admisible y dice por qué', () => {
+  const R = repoR({ conE: false });
+  R.filaE = fila('CA-3', R.H);
+  trabajo(R);
+  noAdmisible(ronda(R), new RegExp(R.H), /en-revision/, /hecho/);
+});
+
+test('CA-1 (g): la fila nueva con un SHA que no existe: no admisible y dice por qué', () => {
+  const R = repoR({ conE: false });
+  R.filaE = fila('CA-3', 'abcdef1234567');
+  trabajo(R);
+  noAdmisible(ronda(R), /abcdef1234567/, /no existe/);
+});
+
+// El texto de cada error de evidencia que da valida, desde «línea N:».
+const erroresDeValida = (R) => valida(R).out.split('\n').filter((l) => /ledger\.md: línea \d+: CA-/.test(l)).map((l) => l.slice(l.indexOf('línea ')));
+
+for (const [caso, opciones, columna] of [
+  ['Fecha 20/12/2026', { fecha: '20/12/2026' }, /columna Fecha/],
+  ['Ejecutó vacío', { ejecuto: '' }, /columna Ejecutó/],
+]) {
+  test(`CA-1 (h): la fila nueva con ${caso}: no admisible, con el texto del catálogo de valida.mjs`, () => {
+    const R = repoR({ conE: false });
+    R.filaE = fila('CA-3', R.M, opciones);
+    trabajo(R);
+    const r = ronda(R);
+    noAdmisible(r, /SPEC-001-x\.ledger\.md: línea \d+: CA-3: /, columna);
+    const esperados = erroresDeValida(R);
+    assert.equal(esperados.length, 1, valida(R).out);
+    for (const e of esperados) assert.ok(r.out.includes(e), `la ronda no da «${e}»:\n${r.out}`);
+  });
+}
+
+test('CA-1 (i): la spec cambia en un byte: no admisible y nombra la spec', () => {
+  const R = repoR();
+  fs.appendFileSync(R.spec, ' ');
+  noAdmisible(ronda(R), /docs\/epicas\/EPIC-001-x\/SPEC-001-x\.md/);
+});
+
+test('CA-1 (i): la spec cambia en un commit después de G: no admisible y nombra la spec', () => {
+  const R = repoR();
+  fs.appendFileSync(R.spec, '\nNota.\n');
+  commitTodo(R.raiz, 'spec cambiada');
+  noAdmisible(ronda(R), /docs\/epicas\/EPIC-001-x\/SPEC-001-x\.md/);
+});
+
+test('CA-1 (j): en el ledger de trabajo cambia la cabecera del veredicto vigente: no admisible', () => {
+  const R = repoR();
+  trabajo(R, { veredicto: [GREEN(R.H).replace('2026-12-10', '2026-12-11'), RESUMEN_G] });
+  noAdmisible(ronda(R), /veredicto vigente cambió/);
+});
+
+for (const [caso, vigente, re] of [
+  ['un RED', cabeceraVeredicto('RED', ['commit 1a2b3c4'], { fecha: '2026-12-10' }), /vigente es un RED/],
+  ['un PARCIAL sin `tardia`', cabeceraVeredicto('PARCIAL', ['commit 1a2b3c4'], { fecha: '2026-12-10' }), /vigente es un PARCIAL/],
+]) {
+  test(`CA-1 (k): en G, el veredicto vigente es ${caso}: no admisible y dice cuál es`, () => {
+    const R = repoR({ vigente });
+    noAdmisible(ronda(R), re, /tardia/);
+  });
+}
+
+test('CA-1 (k): sin ningún veredicto en el ledger: no admisible', () => {
+  const R = repoR();
+  trabajo(R, { veredicto: [] });
+  commitTodo(R.raiz, 'sin veredicto');
+  noAdmisible(ronda(R), /ningún veredicto/);
+});
+
+test('CA-1 (l): en G, CA-3 y CA-4 ya están en ✅: no admisible, no hay nada pendiente', () => {
+  const R = repoR({ estadosG: { 'CA-3': '✅', 'CA-4': '✅' }, conE: false });
+  noAdmisible(ronda(R), /nada pendiente/);
+});
+
+test('CA-1 (m): H y G como un único commit S (squash), y después M y E: admisible como (a); P es S', () => {
+  const R = repoR({ squash: true });
+  const r = ronda(R);
+  admisible(r);
+  assert.deepEqual(juzgar(r.out), { 'CA-3': 1, 'CA-4': 0 });
+  assert.ok(r.out.includes(R.S), `P es S:\n${r.out}`);
+});
+
+test('CA-1.3: con un merge real (G en la rama de la spec, M en la rama por defecto): admisible; P es G', () => {
+  const R = repoR({ conE: false });
+  // R: H, G y M lineales en main; se rehace como merge: la rama ft tiene H y G, main tiene M.
+  git(R.raiz, 'checkout', '-q', '-b', 'ft', R.G);
+  git(R.raiz, 'checkout', '-q', 'main');
+  git(R.raiz, 'reset', '-q', '--hard', R.H);
+  escribe(R.raiz, 'core/lib/x.mjs', 'export const x = 2;\n');
+  const M = commitTodo(R.raiz, 'M en main');
+  git(R.raiz, 'merge', '-q', '--no-ff', '-m', 'merge ft', 'ft');
+  const merge = git(R.raiz, 'rev-parse', 'HEAD');
+  // La evidencia se produjo sobre el merge, que ya trae la spec en hecho.
+  R.filaE = fila('CA-3', merge);
+  trabajo(R);
+  commitTodo(R.raiz, 'E');
+  const r = ronda(R);
+  admisible(r);
+  assert.deepEqual(juzgar(r.out), { 'CA-3': 1, 'CA-4': 0 });
+  assert.ok(r.out.includes(R.G), `P es G:\n${r.out}`);
+  // M, en la rama por defecto antes del merge, no trae la spec cerrada.
+  R.filaE = fila('CA-3', M);
+  trabajo(R);
+  noAdmisible(ronda(R), new RegExp(M), /en-revision/);
+});
+
+test('CA-1 (n): tras (b), un commit T con un veredicto de ronda tardía vigente; después una fila nueva de CA-4: admisible, lista solo CA-4 y P es T', () => {
+  const R = repoR();
+  const casillasB = CASILLAS_F.map((l) => l.replace('- [ ] CA-3', '- [x] CA-3'));
+  const T_VEREDICTO = [cabeceraVeredicto('PARCIAL', ['tardia', `commit ${R.E}`], { fecha: '2026-12-16' }), 'Ronda tardía: CA-3 pasa a ✅.', '', ...R.veredicto];
+  trabajo(R, { estados: { 'CA-3': '✅' }, casillas: casillasB, veredicto: T_VEREDICTO });
+  const T = commitTodo(R.raiz, 'T: ronda tardía');
+  const fila4 = fila('CA-4', T, { ejecuto: 'sdd-orquestador', observado: 'tasa de errores 0,05 %', fecha: '2026-12-23' });
+  trabajo(R, { estados: { 'CA-3': '✅' }, casillas: casillasB, veredicto: T_VEREDICTO, evidencia: [R.filaE, fila4] });
+  const r = ronda(R);
+  admisible(r);
+  assert.deepEqual(juzgar(r.out), { 'CA-4': 1 });
+  assert.ok(r.out.includes(T), `P es T:\n${r.out}`);
+  // La fila de CA-3, cerrado en T, queda congelada.
+  trabajo(R, { estados: { 'CA-3': '✅ [desviación]' }, casillas: casillasB, veredicto: T_VEREDICTO, evidencia: [R.filaE, fila4] });
+  noAdmisible(ronda(R), /CA-3/);
+});
+
+test('CA-1 (o): invocado con --desde <SHA>: no admisible, --desde no aplica a una spec en hecho', () => {
+  const R = repoR();
+  for (const desde of [R.G, R.H]) noAdmisible(ronda(R, desde), /--desde/, /hecho/);
+});
+
+test('CA-1 (p): con .sdd.json ilegible: no admisible (ADR-017)', () => {
+  const R = repoR();
+  fs.writeFileSync(path.join(R.raiz, '.sdd.json'), '{ no es json');
+  noAdmisible(ronda(R), /\.sdd\.json/);
+});
+
+test('CA-1 (q): la spec en en-progreso: no admisible; hace falta en-revision o hecho', () => {
+  const R = repoR();
+  fs.writeFileSync(R.spec, fs.readFileSync(R.spec, 'utf8').replace('estado: hecho', 'estado: en-progreso'));
+  commitTodo(R.raiz, 'otra vez en-progreso');
+  noAdmisible(ronda(R), /en-progreso/, /en-revision/, /hecho/);
+});
+
+test('CA-1 (q): una spec en hecho que no es del modelo: no admisible; hace falta una spec del modelo', () => {
+  const R = repoR({ cuerpo: CUERPO_SIN_MODELO, conE: false });
+  noAdmisible(ronda(R), /CA \[manual\]/);
+});
+
+test('CA-1 (r): CA-4 pasa a n-a sin ninguna fila de evidencia y su casilla a [x]: admisible; lista CA-3 y CA-4', () => {
+  const R = repoR();
+  trabajo(R, { estados: { 'CA-4': 'n-a' }, casillas: CASILLAS_F.map((l) => l.replace('- [ ] **CA-4**', '- [x] **CA-4**')) });
+  const r = ronda(R);
+  admisible(r);
+  assert.deepEqual(juzgar(r.out), { 'CA-3': 1, 'CA-4': 0 });
+});
+
+test('CA-1.1: no admisible lista todos los motivos', () => {
+  const R = repoR();
+  trabajo(R, { estados: { 'CA-1': '✅ [desviación]' }, evidencia: [R.filaE, fila('CA-2', R.M), fila('CA-3', R.H)] });
+  fs.appendFileSync(R.spec, ' ');
+  const r = ronda(R);
+  noAdmisible(r, /CA-1/, /CA-2/, new RegExp(R.H), /SPEC-001-x\.md/);
+  assert.match(r.out, /4 motivo/);
+});
+
+// --- CA-1.5: no escribe nada ---
+
+function huella(raiz) {
+  const h = crypto.createHash('sha256');
+  const pila = [raiz];
+  const ficheros = [];
+  while (pila.length) {
+    const d = pila.pop();
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (e.name === '.git') continue;
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) pila.push(f); else ficheros.push(f);
+    }
+  }
+  for (const f of ficheros.sort()) h.update(f).update(fs.readFileSync(f));
+  return h.digest('hex') + git(raiz, 'status', '--porcelain') + git(raiz, 'rev-parse', 'HEAD');
+}
+
+test('CA-1.5: el script no escribe nada, admisible o no: árbol, spec y ledger quedan igual byte a byte', () => {
+  const R = repoR();
+  let antes = huella(R.raiz);
+  admisible(ronda(R));
+  assert.equal(huella(R.raiz), antes);
+  trabajo(R, { estados: { 'CA-1': '❌' } });
+  antes = huella(R.raiz);
+  noAdmisible(ronda(R));
+  assert.equal(huella(R.raiz), antes);
+});

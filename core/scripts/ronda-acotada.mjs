@@ -6,6 +6,13 @@
 // Dice si la ronda cabe y qué CA juzgar. SOLO LEE: no cambia ningún estado ni
 // ninguna celda, y no escribe nada (el paso de ⏳ a ✅ lo da el verificador).
 //
+// Con la spec en `hecho`, el mismo script aplica la ronda tardía (ADR-023 §3,
+// SPEC-038 CA-1): sin frontera de diff y sin `--desde`. La referencia es P, el
+// primer commit de la historia del ledger alcanzable desde HEAD desde el que el
+// veredicto vigente (un GREEN o uno de ronda tardía) no ha cambiado; la spec es
+// la de P byte a byte y cada fila nueva de evidencia se produjo sobre un commit
+// en el que la spec ya estaba en `hecho`.
+//
 // La frontera es mecánica: el ledger de la spec, `_qa/<id>/` bajo el directorio
 // de docs y el fichero de `registroManuales`, si está declarado. Los ficheros
 // cambiados son los de `git diff --name-only --no-renames <H>..HEAD` más los
@@ -20,7 +27,9 @@ import { mensajesNucleo } from '../lib/mensajes.mjs';
 import { parseFrontmatter } from '../lib/frontmatter.mjs';
 import { leerSddJson } from '../lib/sdd-json.mjs';
 import { mensajeSddJsonIlegible } from '../lib/sdd-json-mensaje.mjs';
-import { leerCAs, esSpecDelModelo, leerLedger, compararRonda, erroresEvidencia, rutaLedger } from '../lib/ca-manual.mjs';
+import {
+  leerCAs, esSpecDelModelo, leerLedger, compararRonda, compararRondaTardia, erroresEvidencia, rutaLedger,
+} from '../lib/ca-manual.mjs';
 
 // Subcomandos de git que usa el script: todos de lectura.
 export const COMANDOS_GIT = Object.freeze(['rev-parse', 'merge-base', 'diff', 'show', 'rev-list']);
@@ -60,9 +69,11 @@ function dirDocs(spec, raiz) {
   return path.join(raiz, 'docs');
 }
 
-// { admisible, motivos: [{ codigo, ...vars }], desde, parcial, pendientes, nuevas, ledger }
+// { admisible, tipo, motivos: [{ codigo, ...vars }], desde, parcial, pendientes, nuevas, ledger }
+//   tipo:    'acotada' (spec en en-revision u otro estado) o 'tardia' (spec en hecho).
 //   desde:   H, el commit verificado que nombra el PARCIAL vigente (SPEC-033 CA-3).
-//   parcial: P, el primer commit desde H que trae ese PARCIAL como vigente.
+//   parcial: P, el primer commit desde H que trae ese PARCIAL como vigente; en la
+//            ronda tardía, el primer commit desde el que el veredicto vigente no cambia.
 // `desde` (opcional) es solo una comprobación: si se da, tiene que ser H.
 export function evaluarRonda(rutaSpec, desde) {
   const motivos = [];
@@ -71,8 +82,10 @@ export function evaluarRonda(rutaSpec, desde) {
   const idioma = idiomaDesde(path.dirname(spec));
   const { data, body } = parseFrontmatter(fs.readFileSync(spec, 'utf8'));
   const cas = leerCAs(body);
+  // El estado de la spec decide la ronda (ADR-023 §3): hecho, la tardía.
+  const tipo = data.estado === 'hecho' ? 'tardia' : 'acotada';
   if (!esSpecDelModelo(cas)) motivos.push({ codigo: 'spec-no-modelo' });
-  if (data.estado !== 'en-revision') motivos.push({ codigo: 'spec-no-en-revision', estado: data.estado });
+  if (tipo === 'acotada' && data.estado !== 'en-revision') motivos.push({ codigo: 'spec-no-en-revision', estado: data.estado });
 
   // ADR-017: un .sdd.json ilegible cierra; no se sabe si declara el registro.
   const lectura = leerSddJson(raiz);
@@ -83,7 +96,7 @@ export function evaluarRonda(rutaSpec, desde) {
   }
 
   const top = git(['rev-parse', '--show-toplevel'], raiz);
-  const resultado = { motivos, desde: null, parcial: null, pendientes: [], nuevas: [] };
+  const resultado = { tipo, motivos, desde: null, parcial: null, pendientes: [], nuevas: [] };
   if (!top.ok) {
     motivos.push({ codigo: 'sin-repo' });
     return { ...resultado, admisible: false };
@@ -100,6 +113,9 @@ export function evaluarRonda(rutaSpec, desde) {
     const r = git(['show', `${commit}:${ledgerRel}`], raiz);
     return r.ok ? leerLedger(r.out, idioma) : null;
   };
+  if (tipo === 'tardia') {
+    return evaluarTardia({ resultado, desde, raiz, cas, ledger, ledgerEn, idioma, specRel: rel(spec) });
+  }
 
   // CA-3.1: H sale del veredicto PARCIAL vigente del ledger en HEAD (CA-2).
   const enHead = ledgerEn('HEAD');
@@ -171,6 +187,65 @@ export function evaluarRonda(rutaSpec, desde) {
   return { ...resultado, admisible: motivos.length === 0 };
 }
 
+// La ronda tardía (ADR-023 §3), para una spec en `hecho`. Lista todos los motivos.
+function evaluarTardia({ resultado, desde, raiz, cas, ledger, ledgerEn, idioma, specRel }) {
+  const { motivos } = resultado;
+  const fin = () => ({ ...resultado, admisible: motivos.length === 0 });
+  // `--desde` no aplica: no hay commit verificado ni frontera.
+  if (desde !== undefined) motivos.push({ codigo: 'tardia-desde', desde: desde ?? '' });
+
+  // Punto 2: el veredicto vigente del ledger en HEAD es un GREEN o uno de ronda tardía.
+  const enHead = ledgerEn('HEAD');
+  const vigente = enHead?.veredictos[0] ?? null;
+  if (!enHead) motivos.push({ codigo: 'tardia-ledger-sin-head', ledger: resultado.ledger });
+  else if (!vigente) motivos.push({ codigo: 'tardia-sin-veredicto' });
+  else if (vigente.tipo !== 'GREEN' && !vigente.tardia) motivos.push({ codigo: 'tardia-vigente', tipo: vigente.tipo, linea: vigente.linea });
+  if (!vigente || (vigente.tipo !== 'GREEN' && !vigente.tardia)) return { ...resultado, admisible: false };
+
+  // P: siguiendo la historia del ledger desde HEAD hacia atrás, el commit más
+  // antiguo del tramo en el que el veredicto vigente es ese mismo. Sirve con
+  // merge y con squash: solo mira commits alcanzables desde HEAD.
+  let p = null;
+  let enP = null;
+  for (const c of git(['rev-list', '--topo-order', 'HEAD', '--', resultado.ledger], raiz).out.split('\n').filter(Boolean)) {
+    const l = ledgerEn(c);
+    if (l?.veredictos[0]?.texto !== vigente.texto) break;
+    p = c;
+    enP = l;
+  }
+  if (!p) {
+    motivos.push({ codigo: 'tardia-sin-p' });
+    return { ...resultado, admisible: false };
+  }
+  resultado.parcial = p;
+
+  // Punto 2: la cabecera del veredicto vigente no ha cambiado en el ledger de trabajo.
+  const hoy = leerLedger(fs.existsSync(ledger) ? fs.readFileSync(ledger, 'utf8') : '', idioma);
+  if (hoy.veredictos[0]?.texto !== vigente.texto) motivos.push({ codigo: 'tardia-veredicto-cambiado', commit: p });
+
+  // Punto 3: la spec es la de P, byte a byte (lo commiteado y lo que no).
+  if (ficherosCambiados(raiz, p, '--', specRel).length) motivos.push({ codigo: 'tardia-spec-cambiada', spec: specRel, commit: p });
+
+  // Puntos 4 a 6: matriz y evidencia contra P, del lector.
+  const r = compararRondaTardia(cas, enP, hoy);
+  motivos.push(...r.motivos);
+  resultado.pendientes = r.pendientes;
+  resultado.nuevas = r.nuevas;
+  for (const e of erroresEvidencia(cas, { ...hoy, evidencia: { filas: r.nuevas } })) {
+    motivos.push({ codigo: 'evidencia', error: e.codigo, ca: e.ca, linea: e.linea, columna: e.columna, vars: e.vars });
+  }
+  // Punto 6: el Commit de cada fila nueva existe y en él la spec ya está en hecho.
+  for (const fila of r.nuevas) {
+    const c = SHA.test(fila.commit) ? commitDe(fila.commit, raiz) : null;
+    if (!c) { motivos.push({ codigo: 'commit-inexistente', ca: fila.ca, commit: fila.commit, linea: fila.linea }); continue; }
+    const enC = git(['show', `${c}:${specRel}`], raiz);
+    const estado = enC.ok ? parseFrontmatter(enC.out).data.estado : null;
+    if (!enC.ok) motivos.push({ codigo: 'tardia-commit-sin-spec', ca: fila.ca, commit: fila.commit, linea: fila.linea, spec: specRel });
+    else if (estado !== 'hecho') motivos.push({ codigo: 'tardia-commit-no-hecho', ca: fila.ca, commit: fila.commit, linea: fila.linea, estado: estado ?? '' });
+  }
+  return fin();
+}
+
 // Texto de un motivo, desde el catálogo del núcleo.
 function textoMotivo(t, m, ledger) {
   if (m.codigo === 'ledger') {
@@ -195,12 +270,15 @@ if (esEntrypoint(import.meta.url, process.argv[1])) {
       process.exit(1);
     }
     const r = evaluarRonda(ruta, desde);
+    const tardia = r.tipo === 'tardia';
     if (!r.admisible) {
-      console.error(t('ronda.no-admisible', { n: r.motivos.length }) + '\n'
+      console.error(t(tardia ? 'ronda.tardia.no-admisible' : 'ronda.no-admisible', { n: r.motivos.length }) + '\n'
         + r.motivos.map((m) => ` - ${textoMotivo(t, m, r.ledger)}`).join('\n'));
       process.exit(1);
     }
-    const lineas = [t('ronda.admisible', { ruta, desde: r.desde, parcial: r.parcial })];
+    const lineas = [tardia
+      ? t('ronda.tardia.admisible', { ruta, parcial: r.parcial })
+      : t('ronda.admisible', { ruta, desde: r.desde, parcial: r.parcial })];
     for (const ca of r.pendientes) {
       const filas = r.nuevas.filter((f) => f.ca === ca);
       lineas.push(` - ${t('ronda.juzgar', { ca, n: filas.length })}`);
