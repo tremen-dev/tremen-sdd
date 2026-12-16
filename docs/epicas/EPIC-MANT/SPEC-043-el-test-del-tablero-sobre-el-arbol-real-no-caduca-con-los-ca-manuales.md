@@ -2,12 +2,13 @@
 id: SPEC-043
 tipo: spec
 epica: EPIC-MANT
-estado: en-progreso
+estado: en-revision
 aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-12-16, por: sdd-arquitecto}
   - {estado: aprobada, fecha: 2026-12-16, por: Alberto Fojo}
   - {estado: en-progreso, fecha: 2026-12-16, por: sdd-implementador}
+  - {estado: en-revision, fecha: 2026-12-16, por: sdd-implementador}
 ---
 # SPEC-043 — El test del tablero sobre el árbol real no caduca con los CA manuales
 

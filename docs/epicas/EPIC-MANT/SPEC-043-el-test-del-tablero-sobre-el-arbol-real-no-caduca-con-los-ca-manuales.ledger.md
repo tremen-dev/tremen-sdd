@@ -7,7 +7,7 @@ epica: EPIC-MANT
 
 ## Resumen
 - Fase: <!-- refleja el estado de la spec; la fuente de verdad es el frontmatter de la spec -->
-- Rama: `ft/SPEC-043-el-test-del-tablero-sobre-el-arbol-real-no-caduca-con-los-ca-manuales`
+- Rama: `ft/SPEC-043-el-test-del-tablero-sobre-el-arbol-real-no-caduca`
 
 ## Matriz de criterios de aceptación
 <!-- sdd-seccion: matriz -->
@@ -17,10 +17,10 @@ epica: EPIC-MANT
 <!-- Un CA está ✅ solo cuando Implementado + Test + Verif. aplicables están en verde. Una salvedad no aceptada por una persona nunca es ✅ (RN-12 de tremen-sdd): queda en ⚠️ hasta que una persona la acepta. -->
 | CA | Implementado (fichero) | Test (fichero/caso) | Verif. | Estado |
 |---|---|---|---|---|
-| CA-1 | | | | ❌ |
-| CA-2 | | | | ❌ |
-| CA-3 | | | | ❌ |
-| CA-4 | | | | ❌ |
+| CA-1 | `core/tests/tras-merge-tablero.test.mjs` (`ANTERIORES_AL_MODELO`, `compruebaAnteriores`) | `core/tests/tras-merge-tablero.test.mjs`: «SPEC-043 CA-1»; exige haber mirado las 38, y nombra aparte SPEC-030 y SPEC-037 | | ❌ |
+| CA-2 | `core/tests/tras-merge-tablero.test.mjs` (`compruebaAnteriores`) | `core/tests/tras-merge-tablero.test.mjs`: «SPEC-043 CA-2» (árboles (a) y (b); en (a), un paso de SPEC-041 nombra SPEC-001 en su título) | | ❌ |
+| CA-3 | sin código propio: lo cumple el cambio de CA-1 | receta de las Notas, en cuatro clones temporales sobre 18e8d11: ver «Cómo retomar» | | ❌ |
+| CA-4 | sin código propio: fuera de `docs/` solo cambia `core/tests/tras-merge-tablero.test.mjs` | `npm test`, `npm run check`, `node core/scripts/valida.mjs`; `git diff 4ad508c --stat`; mutación de `lineasVisibles` en un clon: falla «SPEC-043 CA-1» y nombra SPEC-030 y SPEC-037 | | ❌ |
 
 ## Evidencia de CA manuales
 <!-- sdd-seccion: evidencia -->
@@ -44,3 +44,10 @@ epica: EPIC-MANT
 
 ## Cómo retomar (handoff)
 <!-- Estado real del trabajo para la siguiente sesión: qué está hecho, qué falta, dónde seguir. -->
+- Implementados CA-1 a CA-4. Base 4ad508c; el cambio del test es 18e8d11, posterior a la aprobación (be00685). Sin push. Siguiente paso: la verificación.
+- `compruebaAnteriores(docs)` devuelve `{ mirados, errores }`. Solo mira las specs de la lista fija que existan en `docs`. Da hasta tres errores por spec (el lector, la celda Estado y la sección de pasos), cada uno con el id delante.
+- CA-3, sobre 18e8d11, en clones fuera del repo ya borrados: `npm test` (1658 tests, 0 fallos, 2 omitidos por ser Windows) y `valida.mjs` en verde en (a), (b), (c) y (d). En (d), SPEC-041 llegó a `hecho` con `estado.mjs`, y `tablero.mjs --stdout` la marcó con «pasos humanos abiertos: 3» y listó CA-7, CA-8 y CA-9. Control: el test de 4ad508c falla con los documentos de (b) y de (d). `git status` del worktree, igual antes y después.
+- CA-4.4, en otro clon: con `if (apertura)` cambiado por `if (false)` en `lineasVisibles`, de los 12 tests del fichero solo falla «SPEC-043 CA-1», con un error de SPEC-030 y otro de SPEC-037.
+- `docs/tablero.md` no se ha regenerado: lo hace el cierre.
+- `npm test` y `npm run check` reconstruyen `dist/`: no lanzarlos a la vez en el mismo árbol.
+- No se ejecutó `git config` para escribir en ningún repositorio.
