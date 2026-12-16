@@ -106,7 +106,7 @@ Actualizado: 2026-12-16
 | SPEC-036 — los-roles-no-escriben-en-la-configuracion-de-git-del-repositorio-real | hecho | 2026-12-14 (sdd-verificador) |
 | SPEC-040 — la-ronda-acotada-y-la-tardia-calculan-bien-p-y-comparan-la-spec-commiteada | hecho | 2026-12-15 (sdd-verificador) |
 | SPEC-041 — el-adaptador-de-antigravity-viaja-en-el-artefacto-publicado | hecho · pasos humanos abiertos: 2 | 2026-12-16 (sdd-verificador) |
-| SPEC-042 — los-hooks-y-los-comandos-de-antigravity-se-cargan-y-actuan | en-progreso | 2026-12-16 (sdd-implementador) |
+| SPEC-042 — los-hooks-y-los-comandos-de-antigravity-se-cargan-y-actuan | en-revision | 2026-12-16 (sdd-implementador) |
 
 ## EPIC-MANT (aprobada)
 
@@ -156,4 +156,4 @@ Actualizado: 2026-12-16
 - hecho: 40
 - bloqueada: 1
 - aprobada: 1
-- en-progreso: 1
+- en-revision: 1

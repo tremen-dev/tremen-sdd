@@ -24,14 +24,14 @@ epica: EPIC-FIX
 | CA-5 | `adapters/antigravity/hooks/calidad.mjs` (`termina`, `avisa`) | `adapters/antigravity/tests/calidad.test.mjs`: «SPEC-042 CA-5» con los dos avisos (5.1 a 5.3), «CA-5.4» y «CA-5.5» | | ❌ |
 | CA-6 | `adapters/antigravity/skills/sdd-init/SKILL.md` y `skills/sdd-tablero/SKILL.md` (movidas desde `commands/`) | `adapters/antigravity/tests/superficie.test.mjs`: «SPEC-042 CA-6.1» a «CA-6.4» y «CA-6» (SPEC-025 CA-8). 6.3, que el contenido no cambia: `git diff -M d78c78d -- adapters/antigravity`. 6.5: `tools/tests/` `prosa-gates`, `sdd-init-idioma`, `plantillas-idioma` y `sdd-init-esquema`, con la ruta nueva | | ❌ |
 | CA-7 | `tools/checks/manifiestos.mjs` (`erroresHooksAntigravity`, `checkManifiestosAntigravity`), `layout.mjs` (`EXTRAS_POR_HARNESS`), `_util.mjs` (`SKILLS_DE_COMANDO`, la lista cerrada), `descripcion-fuente-unica.mjs`, `prosa-gates.mjs` | `tools/tests/manifiestos-antigravity.test.mjs` (7.1); `layout.test.mjs`: «SPEC-042 CA-7.2»; `descripcion-fuente-unica.test.mjs` y `prosa-gates.test.mjs`: «SPEC-042 CA-7.3» | | ❌ |
-| CA-8 | sin empezar: segunda fase, con la versión y la fecha de la prueba real | | | ❌ |
-| CA-9 | sin empezar: segunda fase, con la versión y la fecha de la prueba real | | | ❌ |
-| CA-10 | sin empezar: segunda fase, con la versión y la fecha de la prueba real | | | ❌ |
-| CA-11 | sin código propio | `npm test`, `npm run check`, `node core/scripts/valida.mjs` y `git diff d78c78d --stat`, en verde al cerrar la primera fase. Se repite al acabar la segunda | | ❌ |
-| CA-12 | sin código propio: manual, sin ejecutar | manual: ver la ficha | | ❌ |
-| CA-13 | sin código propio: manual, sin ejecutar | manual: ver la ficha | | ❌ |
-| CA-14 | sin código propio: manual, sin ejecutar | manual: ver la ficha | | ❌ |
-| CA-15 | sin código propio: manual, sin ejecutar | manual: ver la ficha | | ❌ |
+| CA-8 | `docs/arquitectura.md`: árbol del repo, extras de `layout`, «Método de citación», tabla de piezas, espectro de L1 con «Límites del L1 de Google Antigravity» y procedimiento de instalación. `README.md`: «Google Antigravity» y «Comandos» | `tools/tests/docs-antigravity.test.mjs`: «SPEC-042 CA-8.1» a «CA-8.4» y «CA-8.6». 8.5 (RN-13) se juzga al leer | | ❌ |
+| CA-9 | `tools/publica.mjs` (`readme()`) | `tools/tests/publica.test.mjs`: «SPEC-041 CA-2.5 (cambiado por SPEC-042 CA-9)», con 9.1 a 9.3. 9.4: los demás tests del fichero no cambian | | ❌ |
+| CA-10 | `CHANGELOG.md`: entrada nueva en «Corregido» y el punto de los hooks en la de SPEC-041 | `tools/tests/changelog-spec-042.test.mjs`: «SPEC-042 CA-10.1» a «CA-10.3»; `changelog-spec-041.test.mjs`: «SPEC-041 CA-5.3 (cambiado por SPEC-042 CA-10.4)». 10.5: `git diff d78c78d -- CHANGELOG.md` solo toca la sección sin publicar | | ❌ |
+| CA-11 | sin código propio | `npm test` (1748 tests: 1746 pasan, 0 fallan y 2 se saltan en Windows), `npm run check` y `node core/scripts/valida.mjs`, en verde al cerrar la segunda fase. 11.2: `git diff --stat d78c78d -- core .github package.json adapters/claude-code adapters/kimi-code adapters/opencode`, vacío | | ❌ |
+| CA-12 | sin código propio: manual | manual: ver «Evidencia de CA manuales» | | ❌ |
+| CA-13 | sin código propio: manual | manual: ver «Evidencia de CA manuales» | | ❌ |
+| CA-14 | sin código propio: manual | manual: ver «Evidencia de CA manuales» | | ❌ |
+| CA-15 | sin código propio: manual | manual: ver «Evidencia de CA manuales» | | ❌ |
 
 ## Evidencia de CA manuales
 <!-- sdd-seccion: evidencia -->
@@ -58,18 +58,17 @@ epica: EPIC-FIX
 <!-- IDs F-SPEC-042-1, F-SPEC-042-2… con destino (spec futura o EPIC-MEJORA). -->
 | ID | Qué | Destino |
 |---|---|---|
-| F-SPEC-042-1 | **Caso que CA-4 no nombra.** Con `gates.requireSpec` en `false`, una edición sin ruta se permite sin motivo: el gate está apagado a propósito y no hay nada que avisar. Lo fija un test de `ruta.test.mjs`. | Lo juzga el verificador |
+| F-SPEC-042-1 | **Caso que CA-4 no nombra.** Con `gates.requireSpec` en `false`, una edición sin ruta se permite sin motivo: el gate está apagado a propósito y no hay nada que avisar. Lo fija un test de `ruta.test.mjs`. | Aceptado como está por Alberto Fojo el 2026-12-16, en la sesión principal |
+| F-SPEC-042-2 | **La ruta al núcleo en `sdd-tablero`.** Con `/tremen-sdd:sdd-tablero`, el agente no resolvió `../../core/…` desde el `SKILL.md`: buscó `tablero.mjs` por el proyecto y ejecutó el que encontró. En un proyecto con otro `tablero.mjs` podría elegir el que no es (acta, «Observaciones»). | EPIC-MEJORA |
+| F-SPEC-042-3 | **`sed_file` y `notebook_edit`.** El CLI 1.5.32 las ofrece y el matcher no las nombra. No se comprobó si el agente las usa ni si pasan por el gate. `docs/arquitectura.md` lo dice en los límites del L1. | EPIC-MEJORA |
 
 ## Cómo retomar (handoff)
 <!-- Estado real del trabajo para la siguiente sesión: qué está hecho, qué falta, dónde seguir. -->
-**Hecho: la primera fase del «Orden de trabajo»** (CA-1 a CA-7), sobre la base d78c78d. La spec se queda en `en-progreso`.
+**Hecho: las dos fases del «Orden de trabajo»**, sobre la base d78c78d. CA-1 a CA-7 están en e76a73c, la prueba real (CA-12 a CA-15) se hizo sobre 146da34 y los textos (CA-8 a CA-10) están en b34c8a9. La spec está en `en-revision`.
 
-**Falta, en este orden:**
-1. CA-12 a CA-15, la prueba en una sesión real. La conduce el orquestador con el humano, y lanzar `agy` necesita su permiso porque gasta cuota. El artefacto se construye con `npm run build:antigravity` desde el último commit de la rama.
-2. CA-8, CA-9 y CA-10, con la versión del CLI y la fecha de esa prueba. Hasta entonces `docs/arquitectura.md` y el aviso de SPEC-041 en `tools/publica.mjs` describen la disposición anterior (`hooks/hooks.json` y, en el primero, `commands/`).
-3. CA-11 otra vez, pasar a `en-revision` y el verificador.
+**Falta:** el verificador.
 
-Si cambia algo en `adapters/antigravity/` o en `core/` después de la prueba, la prueba se repite.
+Si cambia algo en `adapters/antigravity/` o en `core/`, la prueba real se repite. Desde 146da34 no ha cambiado nada ahí: `git diff --stat 146da34..HEAD -- adapters core` sale vacío.
 
 **CA-2.5: las tres pruebas** (2026-12-16, sobre e76a73c). Cada una devuelve una sola cosa a como estaba, reconstruye `dist/antigravity/` y ejecuta `cadena.test.mjs`, que sin cambios da 8 de 8. Las tres están revertidas.
 
@@ -79,7 +78,8 @@ Si cambia algo en `adapters/antigravity/` o en `core/` después de la prueba, la
 | El matcher: sin `write_file` ni `edit_file` | 0 de 8 | ningún grupo casa, así que no se ejecuta ningún hook |
 | La lectura de `Path`: fuera de `ARGUMENTOS_DE_RUTA` | 0 de 8 | los hooks no ven la ruta: `require-spec` permite con el motivo de CA-4, y `protege-verdad` y `calidad` no actúan |
 
-**Para la segunda fase:**
+**Para quien siga:**
 - La documentación (consultada el 2026-12-16) no dice si el matcher se ancla al nombre completo. Los tests exigen que case el nombre entero de cada herramienta y que no case ni una parte de `read_file` ni de `run_command`, así que vale de las dos formas.
 - `cwd` llega vacío si la conversación no tiene carpeta. Entonces los hooks usan `workspacePaths[0]` y, si tampoco está, su propio directorio de trabajo, como antes.
 - `npm test` y `npm run check` reconstruyen `dist/`: no lanzarlos a la vez en el mismo árbol.
+- Lo que los textos dan por comprobado en Antigravity sale de `docs/_qa/SPEC-042/acta.md` (CLI 1.5.32, 2026-12-16); el resto sale de la documentación que cita ADR-025. Si la prueba se repite con otra versión, cambian a la vez `docs/arquitectura.md`, `README.md`, `tools/publica.mjs`, `CHANGELOG.md` y sus tests.
