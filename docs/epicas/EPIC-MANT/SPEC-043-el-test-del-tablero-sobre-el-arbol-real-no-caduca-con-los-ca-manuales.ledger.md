@@ -17,10 +17,10 @@ epica: EPIC-MANT
 <!-- Un CA está ✅ solo cuando Implementado + Test + Verif. aplicables están en verde. Una salvedad no aceptada por una persona nunca es ✅ (RN-12 de tremen-sdd): queda en ⚠️ hasta que una persona la acepta. -->
 | CA | Implementado (fichero) | Test (fichero/caso) | Verif. | Estado |
 |---|---|---|---|---|
-| CA-1 | `core/tests/tras-merge-tablero.test.mjs` (`ANTERIORES_AL_MODELO`, `compruebaAnteriores`) | `core/tests/tras-merge-tablero.test.mjs`: «SPEC-043 CA-1»; exige haber mirado las 38, y nombra aparte SPEC-030 y SPEC-037 | | ❌ |
-| CA-2 | `core/tests/tras-merge-tablero.test.mjs` (`compruebaAnteriores`) | `core/tests/tras-merge-tablero.test.mjs`: «SPEC-043 CA-2» (árboles (a) y (b); en (a), un paso de SPEC-041 nombra SPEC-001 en su título) | | ❌ |
-| CA-3 | sin código propio: lo cumple el cambio de CA-1 | receta de las Notas, en cuatro clones temporales sobre 18e8d11: ver «Cómo retomar» | | ❌ |
-| CA-4 | sin código propio: fuera de `docs/` solo cambia `core/tests/tras-merge-tablero.test.mjs` | `npm test`, `npm run check`, `node core/scripts/valida.mjs`; `git diff 4ad508c --stat`; mutación de `lineasVisibles` en un clon: falla «SPEC-043 CA-1» y nombra SPEC-030 y SPEC-037 | | ❌ |
+| CA-1 | `core/tests/tras-merge-tablero.test.mjs` (`ANTERIORES_AL_MODELO`, `compruebaAnteriores`) | `core/tests/tras-merge-tablero.test.mjs`: «SPEC-043 CA-1»; exige haber mirado las 38, y nombra aparte SPEC-030 y SPEC-037 | Los 12 tests del fichero pasan y mira las 38 specs, contrastadas con las que estaban en `hecho` en 4ad508c. Mutantes en un clon: falla si SPEC-012 cambia su celda Estado, si SPEC-010 gana un CA `[manual]` (tres errores) o si falta SPEC-037 | ✅ |
+| CA-2 | `core/tests/tras-merge-tablero.test.mjs` (`compruebaAnteriores`) | `core/tests/tras-merge-tablero.test.mjs`: «SPEC-043 CA-2» (árboles (a) y (b); en (a), un paso de SPEC-041 nombra SPEC-001 en su título) | (a) sin errores y solo mira SPEC-001, con marca y 4 pasos en el tablero; (b) tres errores, todos de SPEC-002. Mutante: si el paso se atribuye por cualquier id de su línea, el test falla | ✅ |
+| CA-3 | sin código propio: lo cumple el cambio de CA-1 | receta de las Notas, en cuatro clones temporales sobre 18e8d11: ver «Cómo retomar» | Cuatro clones en 8fe0525: `npm test` (1656 pasan, 0 fallan, 2 omitidos) y `valida.mjs` en verde en (a), (b), (c) y (d). En (d), SPEC-041 llega a `hecho` con `estado.mjs` y el tablero la marca con 3 pasos y lista CA-7, CA-8 y CA-9. Clones borrados | ✅ |
+| CA-4 | sin código propio: fuera de `docs/` solo cambia `core/tests/tras-merge-tablero.test.mjs` | `npm test`, `npm run check`, `node core/scripts/valida.mjs`; `git diff 4ad508c --stat`; mutación de `lineasVisibles` en un clon: falla «SPEC-043 CA-1» y nombra SPEC-030 y SPEC-037 | `npm test` (1656 pasan, 0 fallan, 2 omitidos), `npm run check` y `valida.mjs` en verde. Fuera de `docs/`, el diff solo toca el test. Sin excluir los bloques de código en `lineasVisibles`, falla solo «SPEC-043 CA-1» y nombra SPEC-030 y SPEC-037 | ✅ |
 
 ## Evidencia de CA manuales
 <!-- sdd-seccion: evidencia -->
@@ -35,6 +35,14 @@ epica: EPIC-MANT
 ## Veredicto del verificador
 <!-- sdd-seccion: veredicto -->
 <!-- Lo escribe SOLO sdd-verificador. Los veredictos se añaden arriba: el primero de la sección es el vigente. Cada uno empieza por una línea de cabecera: **GREEN — AAAA-MM-DD — sdd-verificador**, **RED — AAAA-MM-DD — sdd-verificador** o **PARCIAL — AAAA-MM-DD — sdd-verificador**, y detrás, entre paréntesis, tokens entre backticks: `commit <SHA de 7 a 40 hex>` (el commit verificado; obligatorio en el PARCIAL) y, en una ronda acotada, `acotada`. En una ronda tardía (ADR-023 §3), `tardia`: la que juzga los pasos tras el merge de una spec en hecho; lleva `commit`, no va con `acotada` y ningún veredicto `tardia` transiciona (la spec sigue en hecho). Ejemplo: **PARCIAL — 2026-11-27 — sdd-verificador** (`commit 1a2b3c4`). GREEN, RED, PARCIAL, commit, acotada y tardia no se traducen. Debajo de la cabecera, el resumen en prosa libre. -->
+
+**GREEN — 2026-12-16 — sdd-verificador** (`commit 8fe0525`)
+
+Pasada completa sobre `8fe0525` (base `4ad508c`). CA-1 a CA-4 en ✅, sin hallazgos.
+
+- **El test anterior caducaba y el nuevo no.** Control en un clon: el fichero de `4ad508c` falla con los documentos de (b), (c) y (d); el nuevo pasa con los cuatro.
+- **Orden de la aprobación.** `be00685` (aprobada) va antes de `18e8d11`, el único commit que toca el test.
+- **Para el cierre:** `docs/tablero.md` todavía muestra SPEC-043 en `aprobada`; falta regenerarlo.
 
 ## Evidencia visual
 <!-- Tabla CA → captura en _qa/SPEC-043/. Informe HTML opcional: _qa/SPEC-043/informe.html -->
