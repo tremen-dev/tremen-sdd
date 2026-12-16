@@ -1,9 +1,11 @@
 ---
 id: ADR-024
 tipo: adr
-estado: borrador
+estado: aprobada
 historial:
   - {estado: borrador, fecha: 2026-12-15, por: sdd-arquitecto}
+  - {estado: aprobada, fecha: 2026-12-16, por: Alberto Fojo}
+aprobada-por: Alberto Fojo
 ---
 # ADR-024: El ref publicado lleva un árbol por adaptador: entra antigravity
 

@@ -2,10 +2,11 @@
 id: SPEC-041
 tipo: spec
 epica: EPIC-FIX
-estado: borrador
-aprobada-por:
+estado: aprobada
+aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-12-15, por: sdd-arquitecto}
+  - {estado: aprobada, fecha: 2026-12-16, por: Alberto Fojo}
 ---
 # SPEC-041 — El adaptador de Antigravity viaja en el artefacto publicado
 
