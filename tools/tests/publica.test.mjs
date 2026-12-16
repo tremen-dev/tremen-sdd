@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { ensambla, verificaLayout, LAYOUT_RAIZ, HARNESSES } from '../publica.mjs';
+import { ensambla, verificaLayout, readme, LAYOUT_RAIZ, HARNESSES } from '../publica.mjs';
 import { walk } from '../checks/_util.mjs';
 
 const REPO = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
@@ -181,6 +181,71 @@ test('SPEC-041 CA-1.5: HARNESSES coincide con los directorios de adapters/', () 
 test('SPEC-041 CA-1.6: el catálogo sigue declarando un solo plugin, con source ./claude-code', () => {
   const mk = leeJson(path.join(OUT, '.claude-plugin', 'marketplace.json'));
   assert.deepEqual(mk.plugins.map((p) => p.source), ['./claude-code']);
+});
+
+// --- SPEC-041 CA-2: el README publicado explica cómo se instala Antigravity ---
+
+const README = readme({ version: '9.8.7', commit: 'c'.repeat(40), fecha: '2026-01-01T00:00:00.000Z' });
+
+// El bloque de Antigravity: desde su título en negrita hasta el párrafo que cierra «Cómo se instala».
+function bloqueAntigravity() {
+  const instala = README.slice(README.indexOf('## Cómo se instala'), README.indexOf('## Comparar bytes'));
+  const i = instala.indexOf('**Google Antigravity**');
+  assert.ok(i >= 0, '«Cómo se instala» no tiene un bloque para Google Antigravity');
+  const fin = instala.indexOf('No hace falta `npm install`', i);
+  assert.ok(fin > i, 'el bloque de Antigravity tiene que ir antes del párrafo final de «Cómo se instala»');
+  return instala.slice(i, fin);
+}
+
+test('SPEC-041 CA-2.1: la tabla «Qué hay aquí» tiene una fila para antigravity/', () => {
+  const tabla = README.slice(README.indexOf('## Qué hay aquí'), README.indexOf('## Cómo se instala'));
+  assert.match(tabla, /^\| `antigravity\/` \| [^|\n]*Google Antigravity[^|\n]* \|$/m);
+});
+
+test('SPEC-041 CA-2.2 y CA-2.3: clona el tag, crea cada destino de ADR-013 §1 y copia en él <tmp>/antigravity/.', () => {
+  const b = bloqueAntigravity();
+  assert.match(b, /git clone --depth 1 --single-branch --branch v9\.8\.7 \\\n\s+https:\/\/github\.com\/tremen-dev\/tremen-sdd\.git <tmp>/);
+  for (const destino of ['<proyecto>/.agents/plugins/tremen-sdd', '~/.gemini/config/plugins/tremen-sdd']) {
+    const crea = b.indexOf(`mkdir -p ${destino}\n`);
+    const copia = b.indexOf(`cp -r <tmp>/antigravity/. ${destino}/\n`);
+    assert.ok(crea >= 0, `no crea ${destino}`);
+    assert.ok(copia > crea, `no copia en ${destino} después de crearlo`);
+  }
+});
+
+test('SPEC-041 CA-2.4: el bloque de Antigravity no pide npm install ni npm run build', () => {
+  assert.doesNotMatch(bloqueAntigravity(), /npm (install|run)/);
+});
+
+test('SPEC-041 CA-2.5: el bloque dice el límite conocido de los hooks', () => {
+  const b = bloqueAntigravity().replace(/\s+/g, ' ');
+  assert.match(b, /declara en `hooks\/hooks\.json`/);
+  assert.match(b, /documentación de Antigravity consultada el 2026-12-15 los carga de `hooks\.json` en la raíz del plugin/);
+  assert.match(b, /no está comprobado que bloqueen ediciones una vez instalados/i);
+});
+
+test('SPEC-041 CA-2.6: las instrucciones de Claude Code, Kimi Code y opencode son las de v0.6.1', () => {
+  // Copiado del README del tag v0.6.1; solo cambia la versión.
+  const anterior = `## Cómo se instala
+
+**Claude Code** (el \`#ref\` es obligatorio: sin él se apunta a \`main\`, cuyo
+catálogo referencia una ruta de build que no existe en un clon):
+
+\`\`\`
+claude plugin marketplace add https://github.com/tremen-dev/tremen-sdd.git#v9.8.7
+claude plugin install tremen-sdd@tremen-sdd
+\`\`\`
+
+**Kimi Code y opencode** (sin marketplace: se obtiene el ref por git plano y se
+copia el árbol a su destino nativo, ADR-003 §6 y ADR-007):
+
+\`\`\`
+git clone --depth 1 --single-branch --branch v9.8.7 \\
+  https://github.com/tremen-dev/tremen-sdd.git <tmp>
+cp -r <tmp>/opencode/. <proyecto>/.opencode/
+\`\`\`
+`;
+  assert.ok(README.includes(anterior), 'han cambiado las instrucciones de Claude Code, Kimi Code u opencode');
 });
 
 // --- CA-6a / ADR-010 §9: los gates no se DISPARAN sobre un commit de publicación ---
