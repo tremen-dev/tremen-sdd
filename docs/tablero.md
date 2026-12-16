@@ -105,7 +105,7 @@ Actualizado: 2026-12-16
 | SPEC-034 — los-hooks-resuelven-la-raiz-desde-el-fichero-editado-no-desde-el-cwd-de-la-sesion | hecho | 2026-12-14 (sdd-verificador) |
 | SPEC-036 — los-roles-no-escriben-en-la-configuracion-de-git-del-repositorio-real | hecho | 2026-12-14 (sdd-verificador) |
 | SPEC-040 — la-ronda-acotada-y-la-tardia-calculan-bien-p-y-comparan-la-spec-commiteada | hecho | 2026-12-15 (sdd-verificador) |
-| SPEC-041 — el-adaptador-de-antigravity-viaja-en-el-artefacto-publicado | aprobada | 2026-12-16 (Alberto Fojo) |
+| SPEC-041 — el-adaptador-de-antigravity-viaja-en-el-artefacto-publicado | hecho · pasos humanos abiertos: 2 | 2026-12-16 (sdd-verificador) |
 
 ## EPIC-MANT (aprobada)
 
@@ -114,6 +114,11 @@ Actualizado: 2026-12-16
 | SPEC-035 — estado-mjs-acepta-el-id-del-artefacto-y-explica-su-uso | hecho | 2026-12-14 (sdd-verificador) |
 | SPEC-039 — los-tests-del-changelog-buscan-la-seccion-de-su-entrada-y-se-abre-0-6-1 | hecho | 2026-12-15 (sdd-verificador) |
 | SPEC-043 — el-test-del-tablero-sobre-el-arbol-real-no-caduca-con-los-ca-manuales | hecho | 2026-12-16 (sdd-verificador) |
+
+## Pendiente del humano tras el merge
+
+1. SPEC-041 CA-8 — El tag publicado lleva `antigravity/` · ejecuta: orquestador · desde 2026-12-16
+2. SPEC-041 CA-9 — Instalar desde el tag deja las skills disponibles · ejecuta: humano · desde 2026-12-16 · espera a CA-8
 
 ## ADRs
 
@@ -146,6 +151,6 @@ Actualizado: 2026-12-16
 
 ## Resumen
 
-- hecho: 39
+- hecho: 40
 - bloqueada: 1
-- aprobada: 2
+- aprobada: 1
