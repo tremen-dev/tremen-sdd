@@ -106,6 +106,7 @@ Actualizado: 2026-12-16
 | SPEC-036 — los-roles-no-escriben-en-la-configuracion-de-git-del-repositorio-real | hecho | 2026-12-14 (sdd-verificador) |
 | SPEC-040 — la-ronda-acotada-y-la-tardia-calculan-bien-p-y-comparan-la-spec-commiteada | hecho | 2026-12-15 (sdd-verificador) |
 | SPEC-041 — el-adaptador-de-antigravity-viaja-en-el-artefacto-publicado | aprobada | 2026-12-16 (Alberto Fojo) |
+| SPEC-042 — los-hooks-y-los-comandos-de-antigravity-se-cargan-y-actuan | aprobada | 2026-12-16 (Alberto Fojo) |
 
 ## EPIC-MANT (aprobada)
 
@@ -142,9 +143,10 @@ Actualizado: 2026-12-16
 | ADR-022 | aprobada | la-raiz-de-los-gates-l1-es-la-del-fichero-tocado | 2026-12-14 (Alberto Fojo) |
 | ADR-023 | aprobada | pasos-tras-el-merge-marca-derivada-del-ledger-casillas-y-ronda-tardia | 2026-12-14 (Alberto Fojo) |
 | ADR-024 | aprobada | el-ref-publicado-lleva-un-arbol-por-adaptador-entra-antigravity | 2026-12-16 (Alberto Fojo) |
+| ADR-025 | aprobada | encaje-de-antigravity-con-la-documentacion-vigente-hooks-json-en-la-raiz-herramientas-vigentes-y-comandos-como-skills | 2026-12-16 (Alberto Fojo) |
 
 ## Resumen
 
 - hecho: 38
 - bloqueada: 1
-- aprobada: 2
+- aprobada: 3

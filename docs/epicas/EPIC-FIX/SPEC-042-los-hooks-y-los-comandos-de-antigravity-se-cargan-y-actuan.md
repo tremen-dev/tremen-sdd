@@ -2,10 +2,11 @@
 id: SPEC-042
 tipo: spec
 epica: EPIC-FIX
-estado: borrador
-aprobada-por:
+estado: aprobada
+aprobada-por: Alberto Fojo
 historial:
   - {estado: borrador, fecha: 2026-12-16, por: sdd-arquitecto}
+  - {estado: aprobada, fecha: 2026-12-16, por: Alberto Fojo}
 ---
 # SPEC-042 — Los hooks y los comandos de Antigravity se cargan y actúan
 
@@ -285,7 +286,7 @@ la rama no puede llegar a `main` sin aviso y sin prueba.
 
 ## Entidades y reglas afectadas
 
-- **ADR-025** (en borrador, se aprueba con esta spec). Sustituye en parte **ADR-013** y
+- **ADR-025** (aprobado en el gate de esta spec). Sustituye en parte **ADR-013** y
   **ADR-014**.
 - **ADR-002** y **ADR-017** §2: el L1 sigue siendo fail-open ante un error interno.
 - **ADR-015**, **ADR-016**, **ADR-022**: activación, catálogo de mensajes y raíz del fichero.
@@ -341,29 +342,33 @@ la rama no puede llegar a `main` sin aviso y sin prueba.
 0 con `hooks.json` en cualquiera de los dos sitios, sin ninguno y con uno que no es JSON
 válido.
 
-### Decisiones
+### Decisiones del gate
 
-1. **Admitir también los nombres retirados.** Recomiendo que sí: solo puede interceptar más, y
-   la documentación no dice cuándo cambiaron. Los textos solo prometen lo comprobado.
-2. **Que la prueba real (CA-12, CA-13 y CA-14) bloquee `hecho`.** Recomiendo que sí: es lo que
-   permite retirar el aviso. Necesita que actualices `agy` de 1.0.3 a 1.5.27 o posterior,
-   inicies sesión y autorices el consumo. Pido la 1.5.27 porque corrige denegaciones de
-   `PreToolUse` que se ignoraban en algunas herramientas. Si prefieres no bloquear, el aviso de
-   SPEC-041 se queda.
-3. **Qué hacer si no se puede leer la ruta.** Recomiendo permitir y decirlo (CA-4). Denegar es
-   más estricto, pero el siguiente cambio de nombre en Antigravity bloquearía toda edición.
-4. **Que `calidad` escriba en el resultado de la herramienta** (CA-5). Recomiendo que sí: sin
-   eso el hook se ejecuta, pero no hay vía documentada para que el agente lea el aviso.
-5. **Que los dos comandos solo los lance una persona** (`disable-model-invocation`). Recomiendo
-   que sí, sobre todo por `sdd-init`, que escribe en el proyecto.
-6. **Aprobar ADR-025 con la spec.**
+Alberto Fojo respondió el 2026-12-16 y aceptó las seis recomendaciones sin cambios. No quedan
+preguntas abiertas.
+
+1. **Se admiten también los nombres retirados.** Solo puede interceptar más, y la documentación
+   no dice cuándo cambiaron. Los textos solo prometen lo comprobado.
+2. **La prueba real (CA-12, CA-13 y CA-14) bloquea `hecho`.** Es lo que permite retirar el
+   aviso. Cuando la spec esté implementada, el humano actualiza `agy` de 1.0.3 a 1.5.27 o
+   posterior, inicia sesión y acepta la carpeta de prueba como de confianza. Se pide la 1.5.27
+   porque corrige denegaciones de `PreToolUse` que se ignoraban en algunas herramientas.
+   **Aprobar esta spec no autoriza a gastar cuota de la cuenta**: ese consentimiento se le pide
+   entonces, antes de lanzar las sesiones (ADR-020 §3).
+3. **Si no se puede leer la ruta, la edición se permite y el hook lo dice** (CA-4). Denegar
+   sería más estricto, pero el siguiente cambio de nombre en Antigravity bloquearía toda
+   edición.
+4. **`calidad` escribe en el resultado de la herramienta** (CA-5). Sin eso el hook se ejecuta,
+   pero no hay vía documentada para que el agente lea el aviso.
+5. **Los dos comandos solo los lanza una persona** (`disable-model-invocation`), sobre todo por
+   `sdd-init`, que escribe en el proyecto.
+6. **ADR-025 se aprueba con la spec.**
 
 ### Orden respecto a SPEC-041
 
-Recomiendo implementar SPEC-041 primero y partir de `origin/main` cuando esté fusionada. Las
-dos tocan `docs/arquitectura.md`, `README.md`, el CHANGELOG y el README generado, y esta
-modifica el aviso y los tests que SPEC-041 crea. Apilar la rama sobre la de SPEC-041 solo
-compensa si su fusión se retrasa.
+Aceptado en el mismo gate: SPEC-041 se implementa y se fusiona primero, y la rama de SPEC-042
+parte de `origin/main` con esa fusión dentro. Las dos tocan `docs/arquitectura.md`, `README.md`,
+el CHANGELOG y el README generado, y esta modifica el aviso y los tests que SPEC-041 crea.
 
 SPEC-041 CA-6.2 exige que su diff no toque los hooks, otra razón para no mezclarlas.
 

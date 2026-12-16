@@ -1,13 +1,16 @@
 ---
 id: ADR-025
 tipo: adr
-estado: borrador
+estado: aprobada
 historial:
   - {estado: borrador, fecha: 2026-12-16, por: sdd-arquitecto}
+  - {estado: aprobada, fecha: 2026-12-16, por: Alberto Fojo}
+aprobada-por: Alberto Fojo
 ---
 # ADR-025: Encaje de Antigravity con la documentación vigente: hooks.json en la raíz, herramientas vigentes y comandos como skills
 
-- Deciders: propone sdd-arquitecto (2026-12-16). Pendiente del gate humano de SPEC-042.
+- Deciders: propone sdd-arquitecto (2026-12-16). Lo aprueba Alberto Fojo en el gate de
+  SPEC-042 (2026-12-16), sin cambios.
 - Specs relacionadas: **SPEC-042** (EPIC-FIX) lo origina y lo materializa. **Sustituye
   parcialmente ADR-013** (§1, §2, §3 y §4) y **ADR-014** (§3, §4 y §5) en los puntos de «Qué
   cambia de los ADR anteriores»; el resto de los dos sigue vigente. Aplica ADR-002 (L1 es
