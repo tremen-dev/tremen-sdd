@@ -5,6 +5,25 @@ Todas las novedades relevantes de este proyecto se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [Sin publicar] — 0.6.2
+
+### Añadido
+
+- **El adaptador de Google Antigravity se instala desde la versión publicada**
+  (SPEC-041, EPIC-FIX, ADR-024). El artefacto publicado (la rama `release` y su tag)
+  lleva ahora `antigravity/`, junto a los árboles de los demás harnesses. 0.6.0 y 0.6.1
+  no lo llevan: había que clonar la fuente y construirlo con `npm run build:antigravity`.
+  - Se clona el tag y se copia `antigravity/` a `<proyecto>/.agents/plugins/tremen-sdd/`,
+    para un proyecto, o a `~/.gemini/config/plugins/tremen-sdd/`, para todos los del
+    usuario. Los comandos están en el `README.md` del propio tag.
+  - **Límite conocido de los hooks de Antigravity**: el plugin los declara en
+    `hooks/hooks.json`, y la documentación de Antigravity consultada el 2026-12-15 los
+    carga de `hooks.json` en la raíz del plugin. No está comprobado que bloqueen
+    ediciones una vez instalados.
+
+  **Al actualizar**: si lo construiste desde la fuente, puedes sustituir tu copia por la
+  publicada. En los demás harnesses no hay que tocar nada.
+
 ## [0.6.1] — 2026-12-15
 
 ### Añadido
