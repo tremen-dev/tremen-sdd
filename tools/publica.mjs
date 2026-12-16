@@ -2,10 +2,10 @@
 // Publicación del artefacto en la rama `release` (ADR-010, SPEC-016).
 //
 // La rama `release` es HUÉRFANA y 100% GENERADA: nadie edita un fichero suyo a
-// mano. Este script es el único autor. Ensambla el árbol de ADR-010 §2 —los tres
-// adaptadores construidos en la RAÍZ, más el catálogo de Claude Code, la
-// procedencia y un README generado— y, en modo publicación, lo comitea sobre un
-// WORKTREE APARTE, nunca conmutando el checkout de desarrollo.
+// mano. Este script es el único autor. Ensambla el árbol de ADR-010 §2 y ADR-024 —un
+// árbol por adaptador de adapters/, ya construido, en la RAÍZ, más el catálogo de
+// Claude Code, la procedencia y un README generado— y, en modo publicación, lo
+// comitea sobre un WORKTREE APARTE, nunca conmutando el checkout de desarrollo.
 //
 // Lo que este script NO hace, a propósito: empujar y crear el Release. Publicar
 // hacia fuera es irreversible (un tag publicado no se re-publica, ADR-010 §4), así
@@ -28,12 +28,14 @@ import { procedencia, escribeJson, PROVENANCE } from './build-adapter.mjs';
 
 const REPO_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
-// Los tres harnesses que viajan en cada publicación (ADR-010 §2). El coste
-// marginal de publicar los tres en el mismo commit es cero, y CE-2 los exige.
-export const HARNESSES = ['claude-code', 'kimi-code', 'opencode'];
+// Los harnesses que viajan en cada publicación: uno por adaptador de adapters/
+// (ADR-010 §2, ampliado por ADR-024). La lista se escribe a mano a propósito, para
+// que publicar uno nuevo pase por una revisión; un test exige que coincida con los
+// directorios de adapters/ (ADR-024 §2).
+export const HARNESSES = ['claude-code', 'kimi-code', 'opencode', 'antigravity'];
 
 // Contenido EXACTO de la raíz del ref publicado. Es contrato verificable: si
-// aparece algo más o falta algo, el árbol no es el que ADR-010 §2 fija.
+// aparece algo más o falta algo, el árbol no es el que fijan ADR-010 §2 y ADR-024.
 export const LAYOUT_RAIZ = ['.claude-plugin', 'PROVENANCE.json', 'README.md', ...HARNESSES];
 
 export const RAMA = 'release';
@@ -92,6 +94,7 @@ fuente, las specs y el método viven en \`main\`; aquí solo vive lo instalable.
 | \`claude-code/\` | plugin autocontenido para Claude Code |
 | \`kimi-code/\` | árbol autocontenido para Kimi Code |
 | \`opencode/\` | árbol autocontenido para opencode |
+| \`antigravity/\` | plugin autocontenido para Google Antigravity |
 | \`PROVENANCE.json\` | versión, commit de fuente y fecha de esta publicación |
 
 Cada árbol lleva **su propio \`PROVENANCE.json\`** dentro, así que una instalación
@@ -115,6 +118,27 @@ git clone --depth 1 --single-branch --branch v${version} \\
   https://github.com/tremen-dev/tremen-sdd.git <tmp>
 cp -r <tmp>/opencode/. <proyecto>/.opencode/
 \`\`\`
+
+**Google Antigravity** (sin marketplace: se obtiene el mismo ref y se copia el
+plugin al proyecto o al usuario, ADR-013 §1 y ADR-024 §3):
+
+\`\`\`
+git clone --depth 1 --single-branch --branch v${version} \\
+  https://github.com/tremen-dev/tremen-sdd.git <tmp>
+
+# Opción A: solo en un proyecto
+mkdir -p <proyecto>/.agents/plugins/tremen-sdd
+cp -r <tmp>/antigravity/. <proyecto>/.agents/plugins/tremen-sdd/
+
+# Opción B: en todos los proyectos del usuario
+mkdir -p ~/.gemini/config/plugins/tremen-sdd
+cp -r <tmp>/antigravity/. ~/.gemini/config/plugins/tremen-sdd/
+\`\`\`
+
+Límite conocido de los hooks de Antigravity: este árbol los declara en
+\`hooks/hooks.json\`, y la documentación de Antigravity consultada el 2026-12-15
+los carga de \`hooks.json\` en la raíz del plugin. No está comprobado que bloqueen
+ediciones una vez instalados.
 
 No hace falta \`npm install\` ni \`npm run build\` en ningún punto: lo que se
 descarga ya está construido.
@@ -233,7 +257,7 @@ export function publicaLocal({ repoRoot = REPO_ROOT, rama = RAMA, wtDir } = {}) 
 
   ensambla({ repoRoot, outDir: wtDir });
   const { ok, errores } = verificaLayout(wtDir);
-  if (!ok) throw new Error('el árbol ensamblado no cumple el layout de ADR-010 §2:\n' + errores.map((e) => ' - ' + e).join('\n'));
+  if (!ok) throw new Error('el árbol ensamblado no cumple el layout de ADR-010 §2 y ADR-024:\n' + errores.map((e) => ' - ' + e).join('\n'));
 
   git(['add', '-A'], wtDir);
   // Sin --no-verify: el pre-commit L2 corre y tiene que pasar por sí solo.

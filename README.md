@@ -24,8 +24,12 @@ máquina de estados, prosa de roles) y **adaptadores por harness** de agentes
 
 ## Instalación
 
-Los adaptadores instalables se **construyen** desde el núcleo (el artefacto vive en
-`dist/`, gitignored), requiriendo un paso de build previo a su uso:
+El artefacto construido se publica en la rama `release` y en tags `v<version>` de este
+repo. Cómo se publica y qué lleva está en
+[`docs/arquitectura.md`](docs/arquitectura.md#la-rama-de-publicación-release-as-built).
+
+Para instalar desde la fuente, los adaptadores se **construyen** desde el núcleo (el
+artefacto queda en `dist/`, gitignored), con un paso de build previo a su uso:
 
 ```bash
 npm install
@@ -39,6 +43,10 @@ claude plugin install tremen-sdd@tremen-sdd
 ```
 
 ### Google Antigravity
+Desde una versión publicada posterior a `v0.6.1`, sin construir nada: ver el
+[procedimiento de instalación](docs/arquitectura.md#procedimiento-de-instalación-google-antigravity-modelo-de-plugins).
+Desde la fuente:
+
 ```bash
 npm run build:antigravity  # ensambla dist/antigravity/ con el núcleo dentro
 
@@ -50,10 +58,9 @@ cp -r dist/antigravity/. <proyecto>/.agents/plugins/tremen-sdd/
 cp -r dist/antigravity/. ~/.gemini/config/plugins/tremen-sdd/
 ```
 
-Para Kimi Code y opencode, ver los procedimientos detallados en [`docs/arquitectura.md`](docs/arquitectura.md). La **distribución para usuarios finales** (publicar el
-artefacto construido o un registro remoto) aún no está resuelta: es trabajo de
-`EPIC-001`. Detalles del build y del dogfooding en
-[`docs/arquitectura.md`](docs/arquitectura.md).
+Para Kimi Code y opencode, ver los procedimientos detallados en
+[`docs/arquitectura.md`](docs/arquitectura.md), que recoge también los detalles del
+build y del dogfooding.
 
 ## Inicio rápido
 
