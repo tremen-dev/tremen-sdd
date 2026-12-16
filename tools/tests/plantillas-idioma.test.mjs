@@ -47,8 +47,13 @@ test('CA-8: ningún fichero bajo core/, adapters/ ni tools/ cita las rutas antig
 });
 
 test('CA-8: los sdd-init de Claude Code, opencode y antigravity copian desde core/templates/<idioma>/', () => {
-  for (const [h, raiz] of [['claude-code', '${CLAUDE_PLUGIN_ROOT}/core'], ['opencode', '../core'], ['antigravity', '../core']]) {
-    const s = fs.readFileSync(path.join(REPO_ROOT, 'adapters', h, 'commands', 'sdd-init.md'), 'utf8');
+  // En Antigravity es una skill (ADR-025 §3): los plugins no cargan commands/.
+  for (const [h, raiz, rel] of [
+    ['claude-code', '${CLAUDE_PLUGIN_ROOT}/core', 'commands/sdd-init.md'],
+    ['opencode', '../core', 'commands/sdd-init.md'],
+    ['antigravity', '../../core', 'skills/sdd-init/SKILL.md'],
+  ]) {
+    const s = fs.readFileSync(path.join(REPO_ROOT, 'adapters', h, rel), 'utf8');
     assert.ok(s.includes(`Copia desde \`${raiz}/templates/<idioma>/\``), `${h}: copia desde templates/<idioma>/`);
     // antigravity no ofrece roles de dominio en su sdd-init (código base).
     if (h !== 'antigravity') assert.ok(s.includes(`\`${raiz}/templates/<idioma>/rol-dominio.md\``), `${h}: rol-dominio desde templates/<idioma>/`);

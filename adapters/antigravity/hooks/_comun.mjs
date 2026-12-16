@@ -31,9 +31,12 @@ export function readConfig(cwd) {
   return leerSddJson(cwd);
 }
 
+// Argumento con la ruta: `Path` es el de las herramientas vigentes y manda; los demás
+// son los de las retiradas (ADR-025 §2). Sin ninguno que sea un texto, ''.
+const ARGUMENTOS_DE_RUTA = ['Path', 'TargetFile', 'AbsolutePath', 'file_path', 'path'];
 export function extractFilePath(payload) {
   const args = payload.toolCall?.args ?? payload.tool_input ?? {};
-  return args.TargetFile || args.AbsolutePath || args.file_path || args.path || '';
+  return ARGUMENTOS_DE_RUTA.map((n) => args[n]).find((v) => v && typeof v === 'string') ?? '';
 }
 
 export function extractCwd(payload) {
@@ -45,7 +48,8 @@ export function deny(reason) {
   process.exit(0);
 }
 
-export function allow() {
-  console.log(JSON.stringify({ decision: 'allow' }));
+// `reason` es opcional: sin él, la salida es {"decision":"allow"}.
+export function allow(reason) {
+  console.log(JSON.stringify({ decision: 'allow', reason }));
   process.exit(0);
 }

@@ -1,4 +1,5 @@
 {
+  "require-spec.ruta-desconocida": "El gate require-spec no ha comprobado esta edición: la llamada a {herramienta} no trae la ruta del fichero en ningún argumento conocido. Se permite; comprueba que hay una spec aprobada que la cubra.",
   "protege-verdad.tablero-generado": "docs/tablero.md es GENERADO: regenéralo con /sdd-tablero (scripts/tablero.mjs); no se edita a mano.",
   "calidad.artefacto-inconsistente": "[sdd-calidad] Artefacto inconsistente:"
 }

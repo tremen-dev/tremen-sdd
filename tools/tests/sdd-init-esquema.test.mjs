@@ -10,7 +10,8 @@ import { REPO_ROOT } from '../checks/_util.mjs';
 // lo ejecuta un modelo: se verifica que la instrucción está escrita, no que el
 // modelo la siga. Kimi Code no tiene sdd-init.
 const INITS = ['claude-code', 'opencode', 'antigravity'];
-const rel = (h) => `adapters/${h}/commands/sdd-init.md`;
+// En Antigravity es una skill (ADR-025 §3): los plugins no cargan commands/.
+const rel = (h) => (h === 'antigravity' ? 'adapters/antigravity/skills/sdd-init/SKILL.md' : `adapters/${h}/commands/sdd-init.md`);
 const lee = (h) => fs.readFileSync(path.join(REPO_ROOT, rel(h)), 'utf8');
 const paso2 = (h) => {
   const s = lee(h);

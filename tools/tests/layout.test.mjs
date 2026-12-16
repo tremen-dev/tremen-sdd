@@ -12,12 +12,12 @@ const FUENTE_CHECK = fs.readFileSync(
 
 // Superficie AS-BUILT de los adaptadores (docs/arquitectura.md, ADR-007, ADR-014):
 // kimi-code no tiene commands/, opencode no tiene hooks/ ni .claude-plugin/,
-// antigravity no tiene agents/ (ADR-014).
+// antigravity no tiene agents/ (ADR-014) ni commands/ (ADR-025).
 const SUPERFICIE = {
   'claude-code': ['agents', 'skills', 'tests', 'commands', 'hooks', '.claude-plugin'],
   'kimi-code': ['agents', 'skills', 'tests', 'hooks'],
   'opencode': ['agents', 'skills', 'tests', 'commands', 'plugins'],
-  'antigravity': ['skills', 'tests', 'commands', 'hooks'],
+  'antigravity': ['skills', 'tests', 'hooks'],
 };
 
 function buenLayout() {
@@ -31,6 +31,7 @@ function buenLayout() {
   fs.writeFileSync(path.join(dir, 'adapters/claude-code/.claude-plugin/plugin.json'), '{}');
   fs.writeFileSync(path.join(dir, 'adapters/opencode/opencode.json'), '{}');
   fs.writeFileSync(path.join(dir, 'adapters/antigravity/plugin.json'), '{}');
+  fs.writeFileSync(path.join(dir, 'adapters/antigravity/hooks.json'), '{}');
   fs.mkdirSync(path.join(dir, '.claude-plugin'), { recursive: true });
   fs.writeFileSync(path.join(dir, '.claude-plugin/marketplace.json'), '{}');
   fs.writeFileSync(path.join(dir, 'tools/build-adapter.mjs'), '// x');
@@ -140,6 +141,17 @@ test('SPEC-023 CA-4: a antigravity no se le exige agents/ (ADR-014)', () => {
   const { ok, errores } = checkLayout(dir);
   assert.equal(ok, true);
   assert.ok(!errores.some((e) => /antigravity\/agents/.test(e)));
+});
+
+test('SPEC-042 CA-7.2: a antigravity se le exigen plugin.json, hooks.json y hooks/, y no commands/ (ADR-025)', () => {
+  const dir = buenLayout();
+  assert.equal(fs.existsSync(path.join(dir, 'adapters/antigravity/commands')), false);
+  assert.deepEqual(checkLayout(dir).errores, []);
+  for (const rel of ['plugin.json', 'hooks.json', 'hooks/']) {
+    const otro = buenLayout();
+    quita(otro, `adapters/antigravity/${rel}`);
+    assert.deepEqual(checkLayout(otro).errores, [`falta adapters/antigravity/${rel}`]);
+  }
 });
 
 // --- SPEC-017 CA-4: los extras DECLARADOS se exigen de verdad. ---

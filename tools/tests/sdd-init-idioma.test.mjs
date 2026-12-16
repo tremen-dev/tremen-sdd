@@ -7,8 +7,10 @@ import { idiomasSoportados } from '../../core/lib/idioma.mjs';
 
 // SPEC-025 CA-7 — sdd-init no acepta ni genera un `idioma` no soportado
 // (ADR-016 §2). sdd-init lo ejecuta un LLM: se verifica sobre su prosa.
-const INITS = [['claude-code', '${CLAUDE_PLUGIN_ROOT}/core'], ['opencode', '../core'], ['antigravity', '../core']];
-const lee = (h) => fs.readFileSync(path.join(REPO_ROOT, 'adapters', h, 'commands', 'sdd-init.md'), 'utf8');
+const INITS = [['claude-code', '${CLAUDE_PLUGIN_ROOT}/core'], ['opencode', '../core'], ['antigravity', '../../core']];
+// En Antigravity es una skill (ADR-025 §3): los plugins no cargan commands/.
+const rel = (h) => (h === 'antigravity' ? 'skills/sdd-init/SKILL.md' : 'commands/sdd-init.md');
+const lee = (h) => fs.readFileSync(path.join(REPO_ROOT, 'adapters', h, rel(h)), 'utf8');
 const seccion = (s, titulo) => {
   const i = s.indexOf(titulo);
   assert.ok(i >= 0, `falta la sección ${titulo}`);

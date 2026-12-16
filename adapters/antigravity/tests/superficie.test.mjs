@@ -102,15 +102,50 @@ test('CA-5: las skills directas (sdd-producto, sdd-como-vamos) conservan su cont
   }
 });
 
-test('CA-4: los comandos de usuario (sdd-init y sdd-tablero) existen en commands/', () => {
+test('SPEC-042 CA-6.1: los comandos de usuario (sdd-init y sdd-tablero) son skills que solo lanza una persona', () => {
   for (const cmd of COMANDOS) {
-    const cm = path.join(DIST, 'commands', `${cmd}.md`);
-    assert.ok(fs.existsSync(cm), `debe existir commands/${cmd}.md`);
+    const p = path.join(DIST, 'skills', cmd, 'SKILL.md');
+    assert.ok(fs.existsSync(p), `debe existir skills/${cmd}/SKILL.md`);
+    const { data } = parseFrontmatter(fs.readFileSync(p, 'utf8'));
+    assert.equal(data.name, cmd);
+    assert.ok(typeof data.description === 'string' && data.description.length > 0, `${cmd} debe declarar description`);
+    assert.equal(data['disable-model-invocation'], 'true', cmd);
   }
 });
 
+test('SPEC-042 CA-6.2: commands/ no existe, ni en el adaptador ni en el artefacto', () => {
+  for (const base of [path.resolve('adapters/antigravity'), DIST]) {
+    assert.equal(fs.existsSync(path.join(base, 'commands')), false, base);
+  }
+});
+
+test('SPEC-042 CA-6.3: las skills de comando llegan al núcleo por ../../core/, y cada ruta existe en el artefacto', () => {
+  for (const cmd of COMANDOS) {
+    const f = path.join(DIST, 'skills', cmd, 'SKILL.md');
+    const texto = fs.readFileSync(f, 'utf8');
+    const rutas = [...texto.matchAll(/((?:\.\.\/)+)core\/[^\s`"')]+/g)];
+    assert.ok(rutas.length > 0, `${cmd} referencia el núcleo`);
+    for (const [ruta, subida] of rutas) {
+      assert.equal(subida, '../../', `${cmd}: ${ruta}`);
+      if (ruta.endsWith('/...')) continue; // la forma genérica de la explicación, no una ruta
+      const real = path.resolve(path.dirname(f), ruta.replaceAll('<idioma>', IDIOMA));
+      assert.ok(interno(real) && fs.existsSync(real), `${cmd}: ${ruta} resuelve dentro del artefacto`);
+    }
+    assert.doesNotMatch(texto, /commands\//, `${cmd} no dice que vive en commands/`);
+  }
+  assert.match(fs.readFileSync(path.join(DIST, 'skills', 'sdd-init', 'SKILL.md'), 'utf8'),
+    /dos niveles por encima de este fichero, que vive en `skills\/sdd-init\/`/);
+});
+
+test('SPEC-042 CA-6.4: sdd-init no se para si falta .sdd.json, porque es quien lo crea', () => {
+  const texto = fs.readFileSync(path.join(DIST, 'skills', 'sdd-init', 'SKILL.md'), 'utf8');
+  assert.match(texto, /Si NO hay nada → modo NUEVO/);
+  assert.doesNotMatch(texto, /para(?:r)?\s+inmediatamente/i);
+  assert.doesNotMatch(texto, /no está activo en este repositorio/);
+});
+
 test('CA-5: ninguna pieza del artefacto usa tokens de plugin-root', () => {
-  for (const dir of ['commands', 'skills']) {
+  for (const dir of ['skills']) {
     const base = path.join(DIST, dir);
     if (!fs.existsSync(base)) continue;
     const stack = [base];
@@ -127,9 +162,9 @@ test('CA-5: ninguna pieza del artefacto usa tokens de plugin-root', () => {
 });
 
 test('CA-6: sdd-init estampa AGENTS.md y la plantilla existe en core/templates/es/AGENTS.md (SPEC-025 CA-8)', () => {
-  const initFile = path.join(DIST, 'commands', 'sdd-init.md');
+  const initFile = path.join(DIST, 'skills', 'sdd-init', 'SKILL.md');
   const initText = fs.readFileSync(initFile, 'utf8');
-  assert.match(initText, /AGENTS\.md/, 'sdd-init.md debe instruir estampar AGENTS.md');
+  assert.match(initText, /AGENTS\.md/, 'sdd-init debe instruir estampar AGENTS.md');
   const tpl = path.join(DIST, 'core', 'templates', 'es', 'AGENTS.md');
   assert.ok(fs.existsSync(tpl), 'core/templates/es/AGENTS.md debe viajar en el artefacto');
 });
