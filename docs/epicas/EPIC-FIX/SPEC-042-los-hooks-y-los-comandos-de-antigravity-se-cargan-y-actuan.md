@@ -163,6 +163,10 @@ Es el test que faltaba: parte de lo que declara `hooks.json`, no de la ruta del 
   4. Las instrucciones de instalación de los dos ficheros dicen que, al actualizar, se borra
      antes la carpeta del plugin.
   5. El texto nuevo de `README.md` cumple RN-13.
+  6. En `README.md`, las instrucciones de Google Antigravity desde la fuente crean el directorio
+     de destino con `mkdir -p` antes de cada `cp -r dist/antigravity/.`, en las dos opciones: la
+     de proyecto y la global (`~/.gemini/config/plugins/tremen-sdd`). Lo comprueba un test que
+     lee ese bloque.
 
 ### CA-9 — El README publicado cambia el aviso por lo comprobado
 - `depende-de`: CA-12
@@ -363,6 +367,19 @@ preguntas abiertas.
 5. **Los dos comandos solo los lanza una persona** (`disable-model-invocation`), sobre todo por
    `sdd-init`, que escribe en el proyecto.
 6. **ADR-025 se aprueba con la spec.**
+
+### Ampliación posterior al gate
+
+El 2026-12-16, con la spec ya en `aprobada`, se añadió el punto 6 de CA-8. Viene de F-SPEC-041-1:
+la opción global de `README.md` copia en `~/.gemini/config/plugins/tremen-sdd/` sin crear antes el
+directorio, y `cp` falla si no existe.
+
+La aprobó Alberto Fojo ese mismo día, en la sesión principal. El orquestador le preguntó si
+aprobaba añadir a SPEC-042 el arreglo de esas instrucciones, y contestó: «aprobo o das
+instrucciones de instalacion global». Cubre solo ese punto; el resto de lo aprobado no cambia.
+
+El historial no lo refleja, porque `estado.mjs` no tiene una transición para enmendar una spec
+aprobada (entrada 61 de `docs/mejoras-propuestas.md`, EPIC-010 CE-7).
 
 ### Orden respecto a SPEC-041
 
