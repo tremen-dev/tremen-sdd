@@ -21,7 +21,7 @@ import { buildAdapter, procedencia } from '../build-adapter.mjs';
 import { walk } from '../checks/_util.mjs';
 
 const REPO = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
-const HARNESSES = ['claude-code', 'kimi-code', 'opencode'];
+const HARNESSES = ['claude-code', 'kimi-code', 'opencode', 'antigravity'];
 const leeJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const pkg = leeJson(path.join(REPO, 'package.json'));
 
@@ -34,7 +34,7 @@ function snapshot(dir) {
   }).sort();
 }
 
-// --- CA-1: procedencia estampada en los tres árboles ---
+// --- CA-1: procedencia estampada en los cuatro árboles ---
 
 test('CA-1a: cada dist/<harness>/ contiene un PROVENANCE.json con version, commit, harness, fecha y sucio', () => {
   for (const h of HARNESSES) {
@@ -61,6 +61,11 @@ test('CA-1a: sucio refleja el estado real del árbol de trabajo (no una constant
 
 test('CA-1b: el plugin.json del artefacto de claude-code declara la version de package.json', () => {
   const plg = leeJson(path.join(REPO, 'dist', 'claude-code', '.claude-plugin', 'plugin.json'));
+  assert.equal(plg.version, pkg.version);
+});
+
+test('SPEC-041 CA-3.6: el plugin.json del artefacto de antigravity declara la version de package.json', () => {
+  const plg = leeJson(path.join(REPO, 'dist', 'antigravity', 'plugin.json'));
   assert.equal(plg.version, pkg.version);
 });
 
