@@ -7,6 +7,9 @@
 // byte-idéntico al de dist/ del mismo commit) y de CA-6a (los ficheros de una
 // publicación no activan ninguna capa del pre-commit: publicar no necesita
 // --no-verify ni SDD_SKIP_GATE=1, ADR-010 §9).
+//
+// SPEC-041 (ADR-024): el árbol lleva los cuatro adaptadores, y HARNESSES tiene que
+// coincidir con los directorios de adapters/.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -29,7 +32,7 @@ function snapshot(dir) {
 
 const tmp = (etiqueta) => fs.mkdtempSync(path.join(os.tmpdir(), `sdd-pub-${etiqueta}-`));
 
-// El árbol se ensambla una vez y se reutiliza: copiar tres adaptadores es caro.
+// El árbol se ensambla una vez y se reutiliza: copiar los adaptadores es caro.
 const OUT = ensambla({ outDir: tmp('layout') });
 
 test('CA-3: el árbol de publicación contiene EXACTAMENTE el layout de ADR-010 §2', () => {
@@ -125,6 +128,59 @@ test('CA-3: ensambla FALLA si falta el build de algún harness (no publica un á
   fs.mkdirSync(path.join(repoFalso, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(repoFalso, 'package.json'), '{"version":"0.0.1"}');
   assert.throws(() => ensambla({ repoRoot: repoFalso, outDir: tmp('sinbuild-out') }), /build/i);
+});
+
+// --- SPEC-041 CA-1 / ADR-024: un árbol por adaptador ---
+
+// Escrita aquí a propósito, sin importarla de publica.mjs: si se importara, quitar un
+// harness de la lista dejaría el test en verde.
+const CUATRO = ['antigravity', 'claude-code', 'kimi-code', 'opencode'];
+
+test('SPEC-041 CA-1.1: la raíz contiene exactamente el catálogo, la procedencia, el README y los cuatro adaptadores', () => {
+  assert.deepEqual(fs.readdirSync(OUT).sort(), ['.claude-plugin', 'PROVENANCE.json', 'README.md', ...CUATRO].sort());
+});
+
+test('SPEC-041 CA-1.2: la procedencia de la raíz lista los cuatro y la de antigravity/ lleva la misma version y commit', () => {
+  const raiz = leeJson(path.join(OUT, 'PROVENANCE.json'));
+  assert.deepEqual([...raiz.harnesses].sort(), CUATRO);
+  const prov = leeJson(path.join(OUT, 'antigravity', 'PROVENANCE.json'));
+  assert.equal(prov.harness, 'antigravity');
+  assert.equal(prov.version, raiz.version);
+  assert.equal(prov.commit, raiz.commit);
+});
+
+test('SPEC-041 CA-1.3: antigravity/ es byte-idéntico a dist/antigravity/', () => {
+  assert.deepEqual(snapshot(path.join(OUT, 'antigravity')), snapshot(path.join(REPO, 'dist', 'antigravity')));
+});
+
+test('SPEC-041 CA-1.4: verificaLayout falla si falta antigravity/ en la raíz, y lo nombra', () => {
+  const dir = tmp('sin-antigravity');
+  for (const e of fs.readdirSync(OUT)) {
+    if (e !== 'antigravity') fs.cpSync(path.join(OUT, e), path.join(dir, e), { recursive: true });
+  }
+  assert.deepEqual(verificaLayout(dir), { ok: false, errores: ["falta 'antigravity' en la raíz del árbol publicado"] });
+});
+
+// Diferencias entre la lista de publica.mjs y los directorios de adapters/ (ADR-024 §2).
+function erroresHarnesses(lista, adaptadores) {
+  return [
+    ...adaptadores.filter((a) => !lista.includes(a)).map((a) => `adapters/${a} no está en HARNESSES de tools/publica.mjs: no se publicaría (ADR-024 §2)`),
+    ...lista.filter((h) => !adaptadores.includes(h)).map((h) => `HARNESSES de tools/publica.mjs nombra '${h}', que no existe en adapters/ (ADR-024 §2)`),
+  ];
+}
+
+test('SPEC-041 CA-1.5: HARNESSES coincide con los directorios de adapters/', () => {
+  const adaptadores = fs.readdirSync(path.join(REPO, 'adapters'), { withFileTypes: true })
+    .filter((e) => e.isDirectory()).map((e) => e.name);
+  assert.deepEqual(erroresHarnesses(HARNESSES, adaptadores), []);
+  // Control: la comparación nombra el que falta y el que sobra.
+  assert.match(erroresHarnesses(HARNESSES, [...adaptadores, 'quinto']).join('\n'), /adapters\/quinto no está/);
+  assert.match(erroresHarnesses([...HARNESSES, 'fantasma'], adaptadores).join('\n'), /nombra 'fantasma'/);
+});
+
+test('SPEC-041 CA-1.6: el catálogo sigue declarando un solo plugin, con source ./claude-code', () => {
+  const mk = leeJson(path.join(OUT, '.claude-plugin', 'marketplace.json'));
+  assert.deepEqual(mk.plugins.map((p) => p.source), ['./claude-code']);
 });
 
 // --- CA-6a / ADR-010 §9: los gates no se DISPARAN sobre un commit de publicación ---
