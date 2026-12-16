@@ -217,11 +217,15 @@ test('SPEC-041 CA-2.4: el bloque de Antigravity no pide npm install ni npm run b
   assert.doesNotMatch(bloqueAntigravity(), /npm (install|run)/);
 });
 
-test('SPEC-041 CA-2.5: el bloque dice el límite conocido de los hooks', () => {
+test('SPEC-041 CA-2.5 (cambiado por SPEC-042 CA-9): el bloque dice dónde está comprobado que los hooks bloquean', () => {
   const b = bloqueAntigravity().replace(/\s+/g, ' ');
-  assert.match(b, /declara en `hooks\/hooks\.json`/);
-  assert.match(b, /documentación de Antigravity consultada el 2026-12-15 los carga de `hooks\.json` en la raíz del plugin/);
-  assert.match(b, /no está comprobado que bloqueen ediciones una vez instalados/i);
+  // SPEC-042 CA-9.1: fuera el aviso.
+  assert.doesNotMatch(b, /límite conocido|hooks\/hooks\.json|no está comprobado que bloqueen/i);
+  // SPEC-042 CA-9.2: la versión y la fecha de la prueba real, y lo que no cubrió.
+  assert.match(b, /Los hooks bloquean [^.]*CLI `agy` 1\.5\.32[^.]*2026-12-16/);
+  assert.match(b, /La App y el IDE no están comprobados/);
+  // SPEC-042 CA-9.3: cómo se actualiza.
+  assert.match(b, /Al actualizar, borra antes la carpeta `tremen-sdd\/` del destino/);
 });
 
 test('SPEC-041 CA-2.6: las instrucciones de Claude Code, Kimi Code y opencode son las de v0.6.1', () => {
