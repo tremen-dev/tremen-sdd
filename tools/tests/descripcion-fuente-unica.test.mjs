@@ -138,6 +138,25 @@ test('CA-4: si se añade un skill sin canónica, el check lo reporta como no cub
   assert.ok(errores.some((x) => /sdd-nuevo/.test(x)));
 });
 
+// --- SPEC-042 CA-7.3 (ADR-025 §3): las skills de comando no son roles ---------
+
+test('SPEC-042 CA-7.3: sdd-init y sdd-tablero quedan fuera, y otra skill que no sea de un rol sigue dando error', () => {
+  const repo = arbolAlineado(tmp());
+  for (const s of ['sdd-init', 'sdd-tablero', 'sdd-otra']) {
+    const d = path.join(repo, 'adapters', 'antigravity', 'skills', s);
+    fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, 'SKILL.md'), md(s, 'No es un rol.'));
+  }
+  const { errores } = checkDescripciones(repo);
+  assert.equal(errores.length, 1, JSON.stringify(errores));
+  assert.match(errores[0], /^sdd-otra \[antigravity\/skill\].*NO CUBIERTA/);
+});
+
+test('SPEC-042 CA-7.3: en el árbol real cubre las 26 skills de rol', () => {
+  const { cubiertas } = checkDescripciones(REPO_ROOT);
+  assert.equal(cubiertas.filter((c) => c.tipo === 'skill').length, 26);
+});
+
 // --- CA-2 / CA-6: el check pasa contra el ÁRBOL REAL (drift cerrado) ----------
 
 test('CA-2: el check pasa contra el árbol real del repo (conteo de divergencias = 0)', () => {

@@ -12,7 +12,7 @@
 // Es el ENFORCEMENT de RN-11. No reescribe lógica ni toca el build (RN-02, ADR-001/004).
 import fs from 'node:fs';
 import path from 'node:path';
-import { REPO_ROOT } from './_util.mjs';
+import { REPO_ROOT, SKILLS_DE_COMANDO } from './_util.mjs';
 import { parseYamlKimi } from './_yaml.mjs';
 import { esEntrypoint } from '../../core/lib/entrypoint.mjs';
 
@@ -70,9 +70,10 @@ export function enumeraSuperficies(repoRoot = REPO_ROOT) {
     }
   }
   // (2) Claude skills → larga   (3) Kimi skills → larga   (opencode skills → larga)
+  //     Las skills de comando de Antigravity no son roles (ADR-025 §3).
   for (const adaptador of ['claude-code', 'kimi-code', 'opencode', 'antigravity']) {
     const skillsDir = path.join(repoRoot, 'adapters', adaptador, 'skills');
-    for (const rol of listaDir(skillsDir, (e) => e.isDirectory())) {
+    for (const rol of listaDir(skillsDir, (e) => e.isDirectory() && !SKILLS_DE_COMANDO.includes(e.name))) {
       const skill = path.join(skillsDir, rol, 'SKILL.md');
       if (fs.existsSync(skill)) leerMd(skill, { adaptador, tipo: 'skill', forma: 'larga', rol });
     }

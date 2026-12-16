@@ -1,0 +1,22 @@
+{
+  "dir": "<copia>",
+  "manifest": "plugin.json",
+  "name": "tremen-sdd",
+  "agentPluginsSpec": false,
+  "components": {
+    "agents": 0,
+    "hooks": 3,
+    "mcpServers": 0,
+    "rules": 0,
+    "sidecars": 0,
+    "skills": 9,
+    "themes": 0
+  },
+  "findings": [
+    {
+      "severity": "note",
+      "file": "plugin.json",
+      "message": "no logo: the plugin shows a generic icon. Add \"logo\": \"assets/logo.svg\" (a .png, .svg, .jpg, .jpeg or .webp file inside the plugin)"
+    }
+  ]
+}

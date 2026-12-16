@@ -55,8 +55,18 @@ mkdir -p <proyecto>/.agents/plugins/tremen-sdd
 cp -r dist/antigravity/. <proyecto>/.agents/plugins/tremen-sdd/
 
 # Opción B: instalación global
+mkdir -p ~/.gemini/config/plugins/tremen-sdd
 cp -r dist/antigravity/. ~/.gemini/config/plugins/tremen-sdd/
 ```
+
+**Al actualizar**, borra antes la carpeta `tremen-sdd/` del destino y copia la nueva. `cp` no
+quita los ficheros que la versión nueva ya no trae.
+
+En el CLI `agy` 1.5.32, los hooks bloquean las ediciones sin spec aprobada que el agente
+hace con `write_file` y `edit_file`, según la
+[prueba del 2026-12-16](docs/_qa/SPEC-042/acta.md), que no cubrió la App ni el IDE. Sus
+límites están en
+[`docs/arquitectura.md`](docs/arquitectura.md#enforcement-l1-un-espectro-no-un-binario).
 
 Para Kimi Code y opencode, ver los procedimientos detallados en
 [`docs/arquitectura.md`](docs/arquitectura.md), que recoge también los detalles del
@@ -93,6 +103,10 @@ los gates se cierran en vez de apagarse (ver [Hooks](#hooks)).
 |---|---|
 | `/sdd-init` | Inicializa (modo nuevo) o migra (modo migración) un proyecto al estándar tremen-sdd. |
 | `/sdd-tablero` | Regenera `docs/tablero.md` desde los frontmatters de los artefactos. |
+
+En Google Antigravity llevan el prefijo del plugin: `/tremen-sdd:sdd-init` y
+`/tremen-sdd:sdd-tablero` (CLI `agy` 1.5.32,
+[prueba del 2026-12-16](docs/_qa/SPEC-042/acta.md)).
 
 ## Máquina de estados
 

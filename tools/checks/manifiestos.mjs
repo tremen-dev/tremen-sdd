@@ -6,7 +6,7 @@
 //  - hooks.json es válido; skills/, commands/, hooks/ existen (auto-discovery).
 import fs from 'node:fs';
 import path from 'node:path';
-import { REPO_ROOT } from './_util.mjs';
+import { REPO_ROOT, SKILLS_DE_COMANDO, dentroDe } from './_util.mjs';
 import { parseYamlKimi } from './_yaml.mjs';
 import { esEntrypoint } from '../../core/lib/entrypoint.mjs';
 
@@ -232,6 +232,44 @@ const ROLES_ANTIGRAVITY = [
   'sdd-verificador', 'sdd-documentalista', 'sdd-como-vamos', 'sdd-orquestador'
 ];
 
+// Los tres grupos de hooks.json con su evento, y las herramientas vigentes que cada
+// matcher tiene que casar (ADR-025 §1 y §2).
+const GRUPOS_ANTIGRAVITY = {
+  'tremen-sdd-require-spec': 'PreToolUse',
+  'tremen-sdd-protege-verdad': 'PreToolUse',
+  'tremen-sdd-calidad': 'PostToolUse',
+};
+const HERRAMIENTAS_ANTIGRAVITY = ['write_file', 'edit_file'];
+
+function casaCompleto(matcher, nombre) {
+  try { return typeof matcher === 'string' && new RegExp(`^(?:${matcher})$`).test(nombre); } catch { return false; }
+}
+
+function erroresHooksAntigravity(hooks, distDir) {
+  const errores = [];
+  for (const [grupo, evento] of Object.entries(GRUPOS_ANTIGRAVITY)) {
+    const entradas = hooks[grupo]?.[evento];
+    if (!Array.isArray(entradas) || !entradas.length) { errores.push(`hooks.json: falta ${grupo} en ${evento}`); continue; }
+    for (const { matcher, hooks: comandos } of entradas) {
+      for (const h of HERRAMIENTAS_ANTIGRAVITY) {
+        if (!casaCompleto(matcher, h)) errores.push(`hooks.json: el matcher de ${grupo} no casa con ${h}`);
+      }
+      if (!Array.isArray(comandos) || !comandos.length) errores.push(`hooks.json: ${grupo} no declara ningún command`);
+      for (const { command } of comandos ?? []) {
+        // Antigravity lo ejecuta con la raíz del plugin como directorio de trabajo.
+        const rel = String(command).match(/^node\s+(\S+\.mjs)$/)?.[1];
+        const ruta = rel && path.resolve(distDir, rel);
+        if (!ruta || !dentroDe(distDir, ruta) || !fs.existsSync(ruta)) {
+          errores.push(`hooks.json: el command de ${grupo} no apunta a un fichero del artefacto: ${command}`);
+        }
+      }
+    }
+  }
+  return errores;
+}
+
+// SPEC-042 CA-7.1 (ADR-025): hooks.json en la raíz y comandos como skills. Lo que
+// Antigravity no carga (hooks/hooks.json, commands/) no puede volver.
 export function checkManifiestosAntigravity(distDir) {
   const errores = [];
   if (!fs.existsSync(distDir)) { errores.push('falta dist/antigravity (¿falta el build?)'); return { ok: false, errores }; }
@@ -244,19 +282,15 @@ export function checkManifiestosAntigravity(distDir) {
     if (!man.description) errores.push('plugin.json: falta description');
   }
 
-  const hooksPath = path.join(distDir, 'hooks', 'hooks.json');
   let hooks;
-  try { hooks = leeJson(hooksPath); } catch { errores.push('falta o es inválido hooks/hooks.json en el artefacto'); }
-  if (hooks) {
-    if (!hooks['tremen-sdd-require-spec']) errores.push('hooks.json: falta tremen-sdd-require-spec');
-    if (!hooks['tremen-sdd-protege-verdad']) errores.push('hooks.json: falta tremen-sdd-protege-verdad');
+  try { hooks = leeJson(path.join(distDir, 'hooks.json')); } catch { errores.push('falta o es inválido hooks.json en la raíz del artefacto'); }
+  if (hooks) errores.push(...erroresHooksAntigravity(hooks, distDir));
+  for (const p of ['hooks/hooks.json', 'commands/']) {
+    if (fs.existsSync(path.join(distDir, p))) errores.push(`sobra ${p} en el artefacto: Antigravity no lo carga (ADR-025)`);
   }
 
-  for (const cmd of ['sdd-init', 'sdd-tablero']) {
-    if (!fs.existsSync(path.join(distDir, 'commands', `${cmd}.md`))) errores.push(`falta commands/${cmd}.md en el artefacto`);
-  }
-  for (const rol of ROLES_ANTIGRAVITY) {
-    if (!fs.existsSync(path.join(distDir, 'skills', rol, 'SKILL.md'))) errores.push(`falta skills/${rol}/SKILL.md en el artefacto`);
+  for (const skill of [...ROLES_ANTIGRAVITY, ...SKILLS_DE_COMANDO]) {
+    if (!fs.existsSync(path.join(distDir, 'skills', skill, 'SKILL.md'))) errores.push(`falta skills/${skill}/SKILL.md en el artefacto`);
   }
 
   return { ok: errores.length === 0, errores };

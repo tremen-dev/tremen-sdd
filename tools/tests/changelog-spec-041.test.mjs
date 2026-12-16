@@ -25,12 +25,10 @@ test('SPEC-041 CA-5.3: los dos destinos de instalación', () => {
   assert.ok(e.includes('`~/.gemini/config/plugins/tremen-sdd/`'), 'destino de usuario');
 });
 
-test('SPEC-041 CA-5.3: el límite conocido de los hooks', () => {
+test('SPEC-041 CA-5.3 (cambiado por SPEC-042 CA-10.4): sobre los hooks, remite a SPEC-042', () => {
   const e = entrada();
-  assert.match(e, /Límite conocido/);
-  assert.match(e, /`hooks\/hooks\.json`/);
-  assert.match(e, /documentación de Antigravity consultada el 2026-12-15 los carga de `hooks\.json` en la raíz del plugin/);
-  assert.match(e, /No está comprobado que bloqueen ediciones una vez instalados/);
+  assert.match(e, /Los hooks y los comandos[^.]* SPEC-042/);
+  assert.doesNotMatch(e, /Límite conocido|hooks\/hooks\.json|No está comprobado/);
 });
 
 test('SPEC-041 CA-5.4: al actualizar, la copia construida se puede sustituir por la publicada; los demás harnesses no tocan nada', () => {

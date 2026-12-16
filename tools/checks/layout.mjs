@@ -22,13 +22,13 @@ const DIRS_METODO = ['lib', 'scripts', 'templates', 'roles', 'tests'];
 // Mínimo común exigido a TODO adaptador descubierto bajo adapters/ (ADR-011 §1 y §3, ADR-014).
 const MINIMO_COMUN = ['skills/', 'tests/'];
 
-// Extras AS-BUILT por harness (ADR-011 §3, ADR-014). Un sufijo '/' marca directorio.
+// Extras AS-BUILT por harness (ADR-011 §3, ADR-014, ADR-025). Un sufijo '/' marca directorio.
 // Declarar un harness aquí implica dos cosas: debe existir, y debe tener esto.
 const EXTRAS_POR_HARNESS = {
   'claude-code': ['.claude-plugin/plugin.json', 'agents/', 'commands/', 'hooks/'],
   'kimi-code': ['agents/', 'hooks/'],
   'opencode': ['opencode.json', 'agents/', 'commands/', 'plugins/'],
-  'antigravity': ['plugin.json', 'commands/', 'hooks/'],
+  'antigravity': ['plugin.json', 'hooks.json', 'hooks/'],
 };
 
 // Lista CERRADA de superficie de adaptador prohibida en la raíz del repo

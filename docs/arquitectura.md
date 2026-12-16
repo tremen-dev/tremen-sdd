@@ -22,7 +22,7 @@ adapters/                  # ADAPTADORES por harness (simétricos, ninguno en la
   claude-code/             #   .claude-plugin/, agents/, skills/, commands/, hooks/, tests/
   kimi-code/               #   agents/ (YAML + prompts/), skills/, hooks/, tests/
   opencode/                #   opencode.json, agents/, skills/, commands/, plugins/, tests/
-  antigravity/             #   plugin.json, skills/, commands/, hooks/, tests/
+  antigravity/             #   plugin.json, hooks.json, skills/, hooks/, tests/
 tools/                     # utillaje a nivel de repo (ni núcleo ni adaptador)
   build-adapter.mjs        #   ensamblador del artefacto instalable
   checks/                  #   checks de invariantes (los ejerce CI y los tests)
@@ -122,8 +122,8 @@ nuevo queda cubierto el día que se crea su directorio. En `layout` el reparto e
 **mínimo común** exigido a todos (`skills/`, `tests/`) por
 autodescubrimiento, más **extras declarativos por harness** en una tabla dentro del
 check (claude-code: `.claude-plugin/plugin.json`, `agents/`, `commands/`, `hooks/`; kimi-code:
-`agents/`, `hooks/`; opencode: `opencode.json`, `agents/`, `commands/`, `plugins/`; antigravity: `plugin.json`, `commands/`, `hooks/`), porque las superficies
-difieren **por diseño** (ADR-003, ADR-007) y exigirlas a todos inventaría
+`agents/`, `hooks/`; opencode: `opencode.json`, `agents/`, `commands/`, `plugins/`; antigravity: `plugin.json`, `hooks.json`, `hooks/`), porque las superficies
+difieren **por diseño** (ADR-003, ADR-007, ADR-025) y exigirlas a todos inventaría
 incumplimientos; un adaptador no declarado se juzga solo por el mínimo común. La
 lista de superficie de adaptador **prohibida en la raíz** sigue siendo una constante
 cerrada (ADR-011 §4), nunca derivada del FS. `nucleo-aislado`, `nucleo-agnostico`,
@@ -234,6 +234,8 @@ quien aborde un harness nuevo.
 > evidencia en `docs/_qa/SPEC-014/`); **`[doc 2026-07-23]`** = documentación oficial
 > de opencode consultada el **2026-07-23**
 > ([`docs/estudios/opencode-capacidades.md`](estudios/opencode-capacidades.md));
+> **`[CLI 1.5.32 · 2026-12-16]`** = ejercido contra el CLI de Google Antigravity (`agy`)
+> **1.5.32** el **2026-12-16** (acta [`docs/_qa/SPEC-042/acta.md`](_qa/SPEC-042/acta.md));
 > lo de Kimi viene de su doc oficial (jul 2026) vía **ADR-003**. Lo no verificado va
 > marcado **[hipótesis]**.
 >
@@ -253,12 +255,12 @@ tres adaptadores — pero **no** es el presupuesto de trabajo: lo que hay que to
 | Pieza | Claude Code | Kimi Code | opencode | Google Antigravity |
 |---|---|---|---|---|
 | **agents/** | **cuatro** `.md` (`sdd-arquitecto`, `sdd-documentalista`, `sdd-implementador`, `sdd-verificador`): frontmatter + prosa que referencia el rol. **No hay un agent por rol**: `sdd-orquestador`, `sdd-producto` y `sdd-como-vamos` se montan **solo como skill** y corren en el main-loop | el **YAML del agente raíz** (= orquestador) que declara los seis `sdd-*` en su mapa `subagents:`, un `.yaml` por subagente (`extend: default`, `allowed_tools` explícito), y `agents/prompts/<rol>.md` (bootstrap que referencia el núcleo por ruta interna) | `agents/<rol>.md` — **siete** ficheros; el cuerpo es un **bootstrap** (lee `.sdd.json`→idioma y hace `Read` de `../core/roles/<idioma>/<rol>.md`), no el cuerpo del rol. El orquestador es `mode: primary`; los seis `sdd-*`, `mode: subagent` (ADR-007 §Decisión 1 y 4) | **ninguno**: Antigravity no descubre `agents/` en plugins (ADR-014); los roles pesados se despachan vía `skills/` con `invoke_subagent` (`TypeName: "self"`). |
-| **skills/** | **siete** `sdd-*/SKILL.md`, con **dos montajes**: las cuatro con agent homónimo **despachan** vía `Agent(subagent_type: "tremen-sdd:<rol>")` (con el prefijo de plugin); las tres sin agent (`sdd-orquestador`, `sdd-producto`, `sdd-como-vamos`) **son** el rol — su cuerpo es el bootstrap que hace `Read` de `${CLAUDE_PLUGIN_ROOT}/core/roles/…` | `sdd-*/SKILL.md` que **instruyen al agente raíz** a delegar vía `Agent(subagent_type: sdd-<rol>)`, **sin** prefijo de plugin | `skills/<rol>/SKILL.md` — **seis** (uno por subagente) que instruyen al primary a despachar por la tool **`task`**, **sin** prefijo de plugin | `skills/<rol>/SKILL.md` — **siete** roles canónicos con frontmatter (`name`, `description`). Las 4 skills de roles pesados (`sdd-arquitecto`, `sdd-implementador`, `sdd-verificador`, `sdd-documentalista`) prohíben autoejecutarse e instruyen a delegar vía `invoke_subagent` (`TypeName: "self"`). `sdd-orquestador` prescribe despacho con `invoke_subagent (self)`. Las 2 directas (`sdd-producto`, `sdd-como-vamos`) corren en el contexto principal y hacen bootstrap leyendo `../../core/roles/<idioma>/<rol>.md`. |
-| **hooks / plugin** | entrypoints `.mjs` + `hooks.json`. L1 **deniega**: `hooks/require-spec.mjs` emite `permissionDecision: 'deny'`; ante error interno, `catch { allow() }` → fail-open (un `.sdd.json` ilegible o con esquema inválido no es error interno: deniega, ADR-017/ADR-019) | entrypoints `.mjs` (shim que normaliza el payload de Kimi e invoca `core/lib/require-spec.mjs`) + fragmento `hooks.toml` (`[[hooks]]`). L1 se asume **fail-open** (avisa): su efecto en runtime no está verificado — ver el espectro más abajo | `plugins/require-spec.mjs` (hook `tool.execute.before`) + `plugins/_comun.mjs` (shim de payload). L1 **deniega de verdad**: el `throw` **aborta la tool** `[1.18.5 · 2026-07-27]`, acta [H2]. **Ojo**: hay que **registrarlo** en el manifiesto — el auto-descubrimiento solo toma `*.ts`/`*.js` | `hooks/hooks.json` + entrypoints `.mjs`. L1 **deniega de verdad**: `PreToolUse` responde `{"decision": "deny", "reason": "..."}` bloqueando la tool de edición |
+| **skills/** | **siete** `sdd-*/SKILL.md`, con **dos montajes**: las cuatro con agent homónimo **despachan** vía `Agent(subagent_type: "tremen-sdd:<rol>")` (con el prefijo de plugin); las tres sin agent (`sdd-orquestador`, `sdd-producto`, `sdd-como-vamos`) **son** el rol — su cuerpo es el bootstrap que hace `Read` de `${CLAUDE_PLUGIN_ROOT}/core/roles/…` | `sdd-*/SKILL.md` que **instruyen al agente raíz** a delegar vía `Agent(subagent_type: sdd-<rol>)`, **sin** prefijo de plugin | `skills/<rol>/SKILL.md` — **seis** (uno por subagente) que instruyen al primary a despachar por la tool **`task`**, **sin** prefijo de plugin | `skills/<rol>/SKILL.md` — **siete** roles canónicos con frontmatter (`name`, `description`). Las 4 skills de roles pesados (`sdd-arquitecto`, `sdd-implementador`, `sdd-verificador`, `sdd-documentalista`) prohíben autoejecutarse e instruyen a delegar vía `invoke_subagent` (`TypeName: "self"`). `sdd-orquestador` prescribe despacho con `invoke_subagent (self)`. Las 2 directas (`sdd-producto`, `sdd-como-vamos`) corren en el contexto principal y hacen bootstrap leyendo `../../core/roles/<idioma>/<rol>.md`. Aparte van las dos skills de comando (fila **commands/**). |
+| **hooks / plugin** | entrypoints `.mjs` + `hooks.json`. L1 **deniega**: `hooks/require-spec.mjs` emite `permissionDecision: 'deny'`; ante error interno, `catch { allow() }` → fail-open (un `.sdd.json` ilegible o con esquema inválido no es error interno: deniega, ADR-017/ADR-019) | entrypoints `.mjs` (shim que normaliza el payload de Kimi e invoca `core/lib/require-spec.mjs`) + fragmento `hooks.toml` (`[[hooks]]`). L1 se asume **fail-open** (avisa): su efecto en runtime no está verificado — ver el espectro más abajo | `plugins/require-spec.mjs` (hook `tool.execute.before`) + `plugins/_comun.mjs` (shim de payload). L1 **deniega de verdad**: el `throw` **aborta la tool** `[1.18.5 · 2026-07-27]`, acta [H2]. **Ojo**: hay que **registrarlo** en el manifiesto — el auto-descubrimiento solo toma `*.ts`/`*.js` | `hooks.json` en la raíz del plugin + entrypoints `hooks/*.mjs` (ADR-025). L1 **deniega** `[CLI 1.5.32 · 2026-12-16]`: ante `write_file` y `edit_file`, `PreToolUse` responde `{"decision": "deny", "reason": "..."}`. Sus límites, en el espectro más abajo |
 | **manifiesto** | `.claude-plugin/plugin.json` + entrada en `marketplace.json` | **ninguno**: Kimi no tiene marketplace ni `plugin.json` que transporte agents/skills/hooks | `opencode.json` — **sí hay manifiesto, no hay marketplace**. Registra `plugin` (rutas relativas al propio fichero de config), `permission` global y el bloque `agent` (los 7 con su `mode` y su `permission`) | `plugin.json` — **sí hay manifiesto**, declara plugin (`name`, `version`, `description`, `author`) |
-| **commands/** | `sdd-init`, `sdd-tablero` (slash-commands) | **ninguno**: Kimi no tiene slash-commands de usuario por fichero; su equivalente es invocar los scripts de `core/` directamente o desde un skill | `commands/{sdd-init,sdd-tablero}.md` — **sí los hay**, comando-por-fichero como en Claude Code. **Asimetría explícita: sí en Claude Code y opencode, no en Kimi** | `commands/{sdd-init,sdd-tablero}.md` — **sí los hay**, comandos por fichero en Markdown |
-| **permisos declarativos** | **por agente, no por ruta**: el frontmatter del agent admite `tools` y `model`, y el adaptador lo usa hoy en `agents/sdd-documentalista.md` (`tools: Read, Grep, Glob, Bash`, `model: haiku`). **No** hay declaración por patrón de ruta; la política de tools del verificador (**ADR-009**) la sostienen la prosa del rol y los hooks L1 | **por rol, no por ruta**: lo más cercano es `allowed_tools` por rol en el `.yaml` del subagente (qué *tools*, no qué *rutas*) — p. ej. `agents/sdd-verificador.yaml` | **pieza propia**: `permission` en `opencode.json`, **por patrón de ruta** (global: `docs/tablero.md` y `dist/**` → `deny`, RN-05) **y por agente** (`edit`, `task`). Capa **estática y complementaria**, nunca la garantía (ADR-002); ver la trampa de precedencia en *Desviaciones* | `PreToolUse` en `hooks/hooks.json` sobre `write_to_file|replace_file_content|multi_replace_file_content` |
-| **tests/** | tests del adaptador contra `dist/` | ídem | ídem, contra `dist/opencode/` (`tests/{superficie,skills,enforcement}.test.mjs`) | ídem, contra `dist/antigravity/` (`tests/{superficie,enforcement}.test.mjs`) |
+| **commands/** | `sdd-init`, `sdd-tablero` (slash-commands) | **ninguno**: Kimi no tiene slash-commands de usuario por fichero; su equivalente es invocar los scripts de `core/` directamente o desde un skill | `commands/{sdd-init,sdd-tablero}.md` — **sí los hay**, comando-por-fichero como en Claude Code. **Asimetría explícita: sí en Claude Code y opencode, no en Kimi ni en Antigravity** | **ninguno**: Antigravity no carga el `commands/` de un plugin. Los comandos son dos skills, `skills/{sdd-init,sdd-tablero}/SKILL.md`, con `disable-model-invocation: true` para que solo las lance una persona (ADR-025). Llevan el prefijo del plugin: `/tremen-sdd:sdd-init` y `/tremen-sdd:sdd-tablero` `[CLI 1.5.32 · 2026-12-16]` |
+| **permisos declarativos** | **por agente, no por ruta**: el frontmatter del agent admite `tools` y `model`, y el adaptador lo usa hoy en `agents/sdd-documentalista.md` (`tools: Read, Grep, Glob, Bash`, `model: haiku`). **No** hay declaración por patrón de ruta; la política de tools del verificador (**ADR-009**) la sostienen la prosa del rol y los hooks L1 | **por rol, no por ruta**: lo más cercano es `allowed_tools` por rol en el `.yaml` del subagente (qué *tools*, no qué *rutas*) — p. ej. `agents/sdd-verificador.yaml` | **pieza propia**: `permission` en `opencode.json`, **por patrón de ruta** (global: `docs/tablero.md` y `dist/**` → `deny`, RN-05) **y por agente** (`edit`, `task`). Capa **estática y complementaria**, nunca la garantía (ADR-002); ver la trampa de precedencia en *Desviaciones* | el matcher de `PreToolUse` en `hooks.json`, sobre `write_file` y `edit_file`. Nombra también tres herramientas retiradas, `write_to_file`, `replace_file_content` y `multi_replace_file_content`, que no se han comprobado (ADR-025) |
+| **tests/** | tests del adaptador contra `dist/` | ídem | ídem, contra `dist/opencode/` (`tests/{superficie,skills,enforcement}.test.mjs`) | ídem, contra `dist/antigravity/` (`tests/{superficie,hooks-json,cadena,ruta,calidad,enforcement}.test.mjs`) |
 
 ### Lo que hay que tocar FUERA de `adapters/<harness>/`
 
@@ -375,7 +377,21 @@ hace su L1 cuando dice que no**, y el as-built da tres respuestas distintas:
 | **Claude Code** | **deniega**: el hook emite `permissionDecision: 'deny'` en `PreToolUse`; ante error interno hace `catch { allow() }` → fail-open. Un `.sdd.json` ilegible o con esquema inválido no es error interno: deniega toda escritura salvo la del propio `.sdd.json` | `adapters/claude-code/hooks/require-spec.mjs`; ADR-002 §L1, ADR-017 §2, ADR-019 §2 |
 | **Kimi Code** | **avisa** (asumido fail-open): el shim emite la misma decisión de deny, pero **que el CLI la honre no está verificado en este repo** — el smoke test de SPEC-003 valida formato, build y resolución **sin cuenta de Kimi**, y la operación end-to-end sigue pendiente (**F-SPEC-003-1**; SPEC-013 está `bloqueada`). **[hipótesis]** hasta que se ejerza | ADR-003 (el hook "degrada fail-open"); ledger SPEC-003 |
 | **opencode** | **deniega de verdad**: el `throw` en `tool.execute.before` **aborta** la tool — `write` y `edit` terminan en `status: "error"` con el mensaje del gate y el fichero **intacto** (hash idéntico) | `[1.18.5 · 2026-07-27]`, acta [H2]; `docs/_qa/SPEC-014/ca5-enforcement/` |
-| **Google Antigravity** | **deniega de verdad**: el hook `PreToolUse` en `hooks/hooks.json` intercepta tools de mutación de código y emite `{"decision": "deny", "reason": "..."}` en stdout, cancelando la tool | `adapters/antigravity/hooks/hooks.json` y `require-spec.mjs`; ADR-013 |
+| **Google Antigravity** | **deniega** `[CLI 1.5.32 · 2026-12-16]`: ante `write_file` o `edit_file`, el hook `PreToolUse` declarado en `hooks.json` emite `{"decision": "deny", "reason": "..."}`. La herramienta devuelve el motivo del gate y el fichero queda **intacto** (hash idéntico) | [acta de la prueba](_qa/SPEC-042/acta.md), CA-12; `adapters/antigravity/hooks.json` y `adapters/antigravity/hooks/require-spec.mjs`; ADR-025 |
+
+**Límites del L1 de Google Antigravity** (ADR-025):
+
+- **Dónde se probó.** Solo en el CLI. La App y el IDE no están comprobados, y la página de
+  hooks de Antigravity, consultada el 2026-12-16, no lista los de un plugin para el IDE
+  independiente.
+- **Qué herramientas cubre.** El matcher casa con `write_file` y `edit_file`. Lo que se
+  escribe con `run_command` no pasa por el gate. El CLI 1.5.32 ofrece además `sed_file` y
+  `notebook_edit`, que el matcher no nombra: no se comprobó si lo que escriben pasa por él.
+- **Cuándo no bloquea.** Un hook que falla o agota el tiempo no bloquea. Tampoco bloquea una
+  edición cuya ruta no se puede leer: se permite, y la respuesta dice que el gate no la ha
+  comprobado.
+
+Por todo eso, también aquí la garantía dura es L2 y L3.
 
 **La constante, esté donde esté el harness en el espectro**: la garantía dura es
 **L2 (git pre-commit) + L3 (CI)**, independientes del harness (**ADR-002**, RN-03).
@@ -498,8 +514,16 @@ mkdir -p <proyecto>/.agents/plugins/tremen-sdd
 cp -r dist/antigravity/. <proyecto>/.agents/plugins/tremen-sdd/
 ```
 
-Antigravity auto-descubre las skills en `skills/`, los comandos en `commands/` y activa
-los hooks declarados en `hooks/hooks.json`. No existe directorio `agents/` (ADR-014 enmienda
+**Al actualizar**, borra antes la carpeta `tremen-sdd/` del destino y copia la nueva, por
+cualquiera de las dos vías. `cp` no quita los ficheros que la versión nueva ya no trae.
+
+Antigravity carga las skills de `skills/` y los hooks declarados en `hooks.json`, en la raíz
+del plugin (ADR-025). Los dos comandos son skills y se invocan con el prefijo del plugin,
+`/tremen-sdd:sdd-init` y `/tremen-sdd:sdd-tablero` `[CLI 1.5.32 · 2026-12-16]`. En modo
+headless (`agy -p`), `/sdd-tablero` sin el prefijo no se reconoce como comando. El menú `/`
+interactivo también muestra el prefijo: se vio en `/tremen-sdd:sdd-init` y en otras cuatro
+skills, pero la lista copiada no llega a `sdd-tablero`
+([acta](_qa/SPEC-042/acta.md)). No existe directorio `agents/` (ADR-014 enmienda
 a ADR-013): Antigravity no procesa `agents/` en plugins y los roles pesados se despachan
 exclusivamente como subagentes aislados vía `invoke_subagent` con `TypeName: "self"`.
 
