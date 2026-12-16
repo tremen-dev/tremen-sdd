@@ -105,6 +105,7 @@ Actualizado: 2026-12-16
 | SPEC-034 — los-hooks-resuelven-la-raiz-desde-el-fichero-editado-no-desde-el-cwd-de-la-sesion | hecho | 2026-12-14 (sdd-verificador) |
 | SPEC-036 — los-roles-no-escriben-en-la-configuracion-de-git-del-repositorio-real | hecho | 2026-12-14 (sdd-verificador) |
 | SPEC-040 — la-ronda-acotada-y-la-tardia-calculan-bien-p-y-comparan-la-spec-commiteada | hecho | 2026-12-15 (sdd-verificador) |
+| SPEC-041 — el-adaptador-de-antigravity-viaja-en-el-artefacto-publicado | aprobada | 2026-12-16 (Alberto Fojo) |
 
 ## EPIC-MANT (aprobada)
 
@@ -141,9 +142,10 @@ Actualizado: 2026-12-16
 | ADR-021 | aprobada | guarda-del-registro-externo-de-manuales-ca-manual-bloqueante-sin-cerrar | 2026-11-26 (Alberto Fojo) |
 | ADR-022 | aprobada | la-raiz-de-los-gates-l1-es-la-del-fichero-tocado | 2026-12-14 (Alberto Fojo) |
 | ADR-023 | aprobada | pasos-tras-el-merge-marca-derivada-del-ledger-casillas-y-ronda-tardia | 2026-12-14 (Alberto Fojo) |
+| ADR-024 | aprobada | el-ref-publicado-lleva-un-arbol-por-adaptador-entra-antigravity | 2026-12-16 (Alberto Fojo) |
 
 ## Resumen
 
 - hecho: 39
 - bloqueada: 1
-- aprobada: 1
+- aprobada: 2
