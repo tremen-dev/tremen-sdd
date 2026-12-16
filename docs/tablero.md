@@ -1,7 +1,7 @@
 <!-- GENERADO por tremen-sdd (scripts/tablero.mjs). NO EDITAR A MANO. -->
 # Tablero
 
-Actualizado: 2026-12-15
+Actualizado: 2026-12-16
 
 ## EPIC-001 — tremen-sdd-multi-harness (hecho)
 
@@ -112,6 +112,7 @@ Actualizado: 2026-12-15
 |---|---|---|
 | SPEC-035 — estado-mjs-acepta-el-id-del-artefacto-y-explica-su-uso | hecho | 2026-12-14 (sdd-verificador) |
 | SPEC-039 — los-tests-del-changelog-buscan-la-seccion-de-su-entrada-y-se-abre-0-6-1 | hecho | 2026-12-15 (sdd-verificador) |
+| SPEC-043 — el-test-del-tablero-sobre-el-arbol-real-no-caduca-con-los-ca-manuales | hecho | 2026-12-16 (sdd-verificador) |
 
 ## ADRs
 
@@ -143,6 +144,6 @@ Actualizado: 2026-12-15
 
 ## Resumen
 
-- hecho: 38
+- hecho: 39
 - bloqueada: 1
 - aprobada: 1

@@ -9,7 +9,7 @@ import { renderBoard } from '../scripts/tablero.mjs';
 import { mensajesNucleo } from '../lib/mensajes.mjs';
 import { parseFrontmatter } from '../lib/frontmatter.mjs';
 import { leerCAs, esSpecDelModelo } from '../lib/ca-manual.mjs';
-import { CASILLAS_F, CUERPO_SIN_MODELO, ESTADOS_F, EVIDENCIA_F, TABLERO, escribeSpec, ledgerF, raizTemporal } from './_tras-merge-fixtures.mjs';
+import { CASILLAS_F, CUERPO_F, CUERPO_SIN_MODELO, ESTADOS_F, EVIDENCIA_F, TABLERO, escribeSpec, ledgerF, raizTemporal } from './_tras-merge-fixtures.mjs';
 
 // SPEC-037 CA-5 (ADR-023 §1): el tablero marca las specs en `hecho` con pasos
 // tras el merge abiertos y lista esos pasos en orden. Árbol docs/ temporal.
@@ -109,22 +109,72 @@ test('CA-5.4: un árbol sin specs del modelo da la salida de antes: sin marca ni
   ].join('\n'));
 });
 
-// El árbol real, solo lectura: no tiene specs del modelo, así que su tablero no cambia (CA-9.4).
-const REPO = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
-test('CA-5.4: el árbol real no tiene specs del modelo, y su tablero no lleva marca ni sección de pasos', () => {
-  const epicas = path.join(REPO, 'docs', 'epicas');
-  const delModelo = [];
+// SPEC-043: las specs anteriores al modelo de CA manual (ADR-020 §11) se pintan como
+// siempre, también en el árbol real. La lista es fija porque son las que estaban en
+// `hecho` antes de la primera spec del modelo: `hecho` es terminal (RN-07), así que lo
+// que se afirma de ellas no caduca. No se amplía al cerrar otras specs. Faltan SPEC-013
+// (bloqueada) y SPEC-026 (aprobada): siguen vivas y podrían ganar un CA manual.
+const ANTERIORES_AL_MODELO = Array.from({ length: 40 }, (_, i) => `SPEC-${String(i + 1).padStart(3, '0')}`)
+  .filter((id) => !['SPEC-013', 'SPEC-026'].includes(id));
+
+// Mira en `docs` las specs anteriores al modelo que haya, y nada más. Devuelve los ids
+// que ha mirado y los errores, cada uno con el id de su spec delante.
+function compruebaAnteriores(docs) {
+  const cuerpos = new Map();
+  const epicas = path.join(docs, 'epicas');
   for (const e of fs.readdirSync(epicas)) {
     const dir = path.join(epicas, e);
     if (!fs.statSync(dir).isDirectory()) continue;
     for (const f of fs.readdirSync(dir).filter((n) => /^SPEC-.*\.md$/.test(n) && !n.endsWith('.ledger.md'))) {
-      if (esSpecDelModelo(leerCAs(parseFrontmatter(fs.readFileSync(path.join(dir, f), 'utf8')).body))) delModelo.push(f);
+      const { data, body } = parseFrontmatter(fs.readFileSync(path.join(dir, f), 'utf8'));
+      cuerpos.set(data.id, body);
     }
   }
-  assert.deepEqual(delModelo, []);
-  const md = renderBoard(path.join(REPO, 'docs'), FECHA);
-  assert.ok(!md.includes(TITULO));
-  assert.ok(!md.includes(MARCA(1).replace(/\d+/, '')));
+  const md = renderBoard(docs, FECHA);
+  const pasos = md.split('\n').includes(TITULO) ? lineasPasos(md) : [];
+  const mirados = ANTERIORES_AL_MODELO.filter((id) => cuerpos.has(id));
+  const errores = [];
+  for (const id of mirados) {
+    if (esSpecDelModelo(leerCAs(cuerpos.get(id)))) errores.push(`${id}: el lector la reconoce como spec del modelo`);
+    const celda = estadoDeFila(fila(md, id) ?? '| | sin fila |');
+    if (celda !== 'hecho') errores.push(`${id}: su celda Estado es «${celda}», no «hecho»`);
+    // La spec de un paso es el primer id de su línea; el título puede nombrar otras.
+    const suyos = pasos.filter((l) => l.match(/SPEC-\d+/)?.[0] === id);
+    if (suyos.length) errores.push(`${id}: tiene pasos en la sección: ${suyos.join(' / ')}`);
+  }
+  return { mirados, errores };
+}
+
+// El árbol real, solo lectura.
+const REPO = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
+test('SPEC-043 CA-1: en el árbol real, las specs anteriores al modelo se pintan como siempre', () => {
+  const { mirados, errores } = compruebaAnteriores(path.join(REPO, 'docs'));
+  assert.deepEqual(errores, []);
+  // Las dos que llevan un CA [manual] de ejemplo en un bloque de código.
+  for (const id of ['SPEC-030', 'SPEC-037']) assert.ok(mirados.includes(id), `no ha mirado ${id}`);
+  assert.deepEqual(mirados, ANTERIORES_AL_MODELO);
+});
+
+test('SPEC-043 CA-2: la comprobación admite specs del modelo con pasos abiertos y detecta una anterior que lo sea', () => {
+  const r = raizTemporal();
+  escribeSpec(r, { id: 'SPEC-001', slug: 'anterior', cuerpo: CUERPO_SIN_MODELO,
+    ledger: ledgerF({ estados: { 'CA-1': '✅', 'CA-2': '✅' }, evidencia: [], casillas: null }) });
+  // Un paso de SPEC-041 nombra SPEC-001 en su título: sigue siendo de SPEC-041.
+  escribeSpec(r, { id: 'SPEC-041', slug: 'del-modelo', ledger: ledgerF(),
+    cuerpo: CUERPO_F.replace('Borrado en producción', 'Borrado como en SPEC-001') });
+  escribeSpec(r, { id: 'SPEC-026', slug: 'viva', ledger: ledgerF() });
+  const md = renderBoard(r.docs, FECHA);
+  for (const id of ['SPEC-026', 'SPEC-041']) assert.equal(estadoDeFila(fila(md, id)), MARCA(2));
+  assert.equal(lineasPasos(md).length, 4);
+  assert.ok(lineasPasos(md).some((l) => l.includes('SPEC-041 CA-3 — Borrado como en SPEC-001')));
+  assert.deepEqual(compruebaAnteriores(r.docs), { mirados: ['SPEC-001'], errores: [] });
+
+  escribeSpec(r, { id: 'SPEC-002', slug: 'anterior-del-modelo', ledger: ledgerF() });
+  const { mirados, errores } = compruebaAnteriores(r.docs);
+  assert.deepEqual(mirados, ['SPEC-001', 'SPEC-002']);
+  // Uno por cada cosa que mira: el lector, la celda Estado y la sección de pasos.
+  assert.equal(errores.length, 3, errores.join('\n'));
+  for (const e of errores) assert.match(e, /^SPEC-002: /);
 });
 
 test('CA-5.5: el Resumen sigue contando specs por estado y no cuenta las de hecho con pasos abiertos', () => {
