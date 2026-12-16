@@ -135,7 +135,9 @@ mínimo propio (`tools/checks/_yaml.mjs`), porque el núcleo no admite dependenc
 
 El artefacto construido no se queda en `dist/`: se **publica** en una rama del
 propio repo llamada `release`. La decisión, sus alternativas y su coste están en
-[ADR-010](adr/ADR-010-mecanismo-de-publicacion-del-artefacto-rama-de-publicacion-en-el-repo-fuente.md);
+[ADR-010](adr/ADR-010-mecanismo-de-publicacion-del-artefacto-rama-de-publicacion-en-el-repo-fuente.md),
+y qué árboles lleva, en
+[ADR-024](adr/ADR-024-el-ref-publicado-lleva-un-arbol-por-adaptador-entra-antigravity.md);
 aquí solo queda **qué hay montado**.
 
 - **Qué es**: una rama **huérfana** (`git merge-base main release` no devuelve
@@ -144,10 +146,12 @@ aquí solo queda **qué hay montado**.
   mergea con `main`, en ningún sentido.
 - **Qué contiene**, en la **raíz** (no bajo `dist/`, para que el `.gitignore` de
   la fuente no interfiera): `.claude-plugin/marketplace.json` con el plugin
-  apuntando al hermano relativo `./claude-code`; `claude-code/`, `kimi-code/`,
-  `opencode/` y `antigravity/`; `PROVENANCE.json`; y un `README.md` generado. Cada árbol lleva
+  apuntando al hermano relativo `./claude-code`; un árbol por adaptador de
+  `adapters/` (ADR-024): `claude-code/`, `kimi-code/`, `opencode/` y
+  `antigravity/`; `PROVENANCE.json`; y un `README.md` generado. Cada árbol lleva
   además **su propio** `PROVENANCE.json` dentro, así que llega a la cache del
-  harness instalado.
+  harness instalado. `antigravity/` viaja en las versiones posteriores a `v0.6.1`;
+  `v0.6.1` y las anteriores no lo llevan.
 - **Cómo se publica**: `npm run build:all` → `node tools/publica.mjs --local`
   (ensambla sobre un **worktree aparte**, nunca conmutando el checkout de
   desarrollo; commit + tag `v<version>` locales) → una persona empuja rama y tag y
@@ -268,6 +272,7 @@ obligaron a tocar también estos puntos de integración del repo. Presupuéstalo
 | `tools/check.mjs` (`PASOS`) | cablear el build del nuevo adaptador y las pasadas por-adaptador de los checks parametrizados |
 | `tools/checks/*` | generalizar `referencias`, `manifiestos`, `roles-fuente-unica` y `descripcion-fuente-unica` al nuevo harness (y, si su manifiesto tiene forma propia, escribir su validador) |
 | `tools/tests/*` | los tests de esos checks y del build para el nuevo adaptador |
+| `tools/publica.mjs` | añadir el harness a la lista `HARNESSES` y su instalación al README generado (`readme()`). Un test falla si la lista no coincide con los directorios de `adapters/` (ADR-024) |
 
 Evidencia de que esto pasó **las tres veces**, no una:
 
@@ -463,26 +468,35 @@ sigue siendo git pre-commit (L2) y CI (L3), independientes del harness (**ADR-00
 Google Antigravity gestiona extensiones mediante el sistema de **plugins**, que agrupan
 agentes, skills y lifecycle hooks bajo un mismo manifiesto `plugin.json` (ADR-013).
 
+**Vía publicada** (sin clonar la fuente ni construir). Se obtiene el tag de una versión
+posterior a `v0.6.1` y se copia su `antigravity/` a uno de los dos destinos de ADR-013 §1:
+
 ```bash
-npm run build:antigravity         # ensambla dist/antigravity/ (núcleo dentro)
+git clone --depth 1 --single-branch --branch v<version> \
+  https://github.com/tremen-dev/tremen-sdd.git <tmp>
 ```
 
-Existen dos vías de instalación soportadas:
-
 1. **Instalación a nivel de workspace (recomendada por proyecto)**:
-   Copiar el artefacto autocontenido a la raíz de plugins del espacio de trabajo:
    ```bash
    mkdir -p <proyecto>/.agents/plugins/tremen-sdd
-   cp -r dist/antigravity/. <proyecto>/.agents/plugins/tremen-sdd/
+   cp -r <tmp>/antigravity/. <proyecto>/.agents/plugins/tremen-sdd/
    ```
-2. **Instalación global (para todos los workspaces)**:
-   Copiar el artefacto al directorio de configuración global de Antigravity:
-   - En Linux/WSL/macOS: `~/.gemini/config/plugins/tremen-sdd/`
-   - En Windows: `%USERPROFILE%\.gemini\config\plugins\tremen-sdd\`
+2. **Instalación global (para todos los workspaces)**. El destino es
+   `~/.gemini/config/plugins/tremen-sdd/` en Linux/WSL/macOS y
+   `%USERPROFILE%\.gemini\config\plugins\tremen-sdd\` en Windows:
    ```bash
    mkdir -p ~/.gemini/config/plugins/tremen-sdd
-   cp -r dist/antigravity/. ~/.gemini/config/plugins/tremen-sdd/
+   cp -r <tmp>/antigravity/. ~/.gemini/config/plugins/tremen-sdd/
    ```
+
+**Desde la fuente** (para desarrollar el adaptador). Los destinos son los mismos; cambia
+de dónde sale el árbol:
+
+```bash
+npm run build:antigravity         # ensambla dist/antigravity/ (núcleo dentro)
+mkdir -p <proyecto>/.agents/plugins/tremen-sdd
+cp -r dist/antigravity/. <proyecto>/.agents/plugins/tremen-sdd/
+```
 
 Antigravity auto-descubre las skills en `skills/`, los comandos en `commands/` y activa
 los hooks declarados en `hooks/hooks.json`. No existe directorio `agents/` (ADR-014 enmienda
@@ -547,7 +561,7 @@ CLI o la doc reales** —nunca de memoria— y **el artefacto del repo que se to
 6. **Trabajo fuera de `adapters/`.**
    *Pregunta*: ¿qué checks hay que generalizar y qué scripts hay que añadir?
    *Artefacto*: la segunda lista de esta guía — `package.json`, `tools/check.mjs`
-   (`PASOS`), `tools/checks/*`, `tools/tests/*`. Presupuéstalo desde el principio.
+   (`PASOS`), `tools/checks/*`, `tools/tests/*`, `tools/publica.mjs`. Presupuéstalo desde el principio.
 7. **Conducción no interactiva del CLI.**
    *Pregunta*: ¿cómo se lanza un turno, se continúa una sesión, se fija el rol y se
    obtiene transcript? *Artefacto*: esta guía (subsección de conducción) y el acta de
