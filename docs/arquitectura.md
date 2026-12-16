@@ -520,8 +520,10 @@ cualquiera de las dos vías. `cp` no quita los ficheros que la versión nueva ya
 Antigravity carga las skills de `skills/` y los hooks declarados en `hooks.json`, en la raíz
 del plugin (ADR-025). Los dos comandos son skills y se invocan con el prefijo del plugin,
 `/tremen-sdd:sdd-init` y `/tremen-sdd:sdd-tablero` `[CLI 1.5.32 · 2026-12-16]`. En modo
-headless (`agy -p`), `/sdd-tablero` sin el prefijo no se reconoce como comando; el menú
-interactivo no se miró. No existe directorio `agents/` (ADR-014 enmienda
+headless (`agy -p`), `/sdd-tablero` sin el prefijo no se reconoce como comando. El menú `/`
+interactivo también muestra el prefijo: se vio en `/tremen-sdd:sdd-init` y en otras cuatro
+skills, pero la lista copiada no llega a `sdd-tablero`
+([acta](_qa/SPEC-042/acta.md)). No existe directorio `agents/` (ADR-014 enmienda
 a ADR-013): Antigravity no procesa `agents/` en plugins y los roles pesados se despachan
 exclusivamente como subagentes aislados vía `invoke_subagent` con `TypeName: "self"`.
 

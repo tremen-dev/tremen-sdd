@@ -80,7 +80,9 @@ Ningún hallazgo que bloquee. Todos los CA están cerrados menos CA-13, al que l
 <!-- Estado real del trabajo para la siguiente sesión: qué está hecho, qué falta, dónde seguir. -->
 **Hecho: las dos fases del «Orden de trabajo»**, sobre la base d78c78d. CA-1 a CA-7 están en e76a73c, la prueba real (CA-12 a CA-15) se hizo sobre 146da34 y los textos (CA-8 a CA-10) están en b34c8a9. La spec está en `en-revision`.
 
-**Falta:** el verificador.
+**Después del veredicto PARCIAL** (sobre 1c2b44c): el humano miró el menú `/` y los comandos salen con el prefijo. La evidencia es la segunda fila de CA-13, registrada en 0f698b0. `docs/arquitectura.md` decía que el menú no se miró y ya dice lo que se vio, sin dar por visto `sdd-tablero`, que no entra en la lista copiada. `README.md` y el CHANGELOG no cambian: dan el prefijo sin decir en qué modo se comprobó, y lo visto en el menú coincide con el modo headless.
+
+**Falta:** una ronda del verificador sobre CA-13 y ese párrafo de `docs/arquitectura.md` (CA-8).
 
 Si cambia algo en `adapters/antigravity/` o en `core/`, la prueba real se repite. Desde 146da34 no ha cambiado nada ahí: `git diff --stat 146da34..HEAD -- adapters core` sale vacío.
 
