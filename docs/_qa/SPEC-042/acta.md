@@ -41,7 +41,8 @@ Hashes SHA-256:
 ## CA-13 — Los dos comandos responden, con el prefijo del plugin
 
 `agy -p "/skills"` (`cargado-*.txt`) los lista como **`tremen-sdd:sdd-tablero`** y
-**`tremen-sdd:sdd-init`**. El menú interactivo no se miró.
+**`tremen-sdd:sdd-init`**. En el menú
+interactivo, mirado después, también llevan el prefijo (ver «Ampliación: el menú interactivo»).
 
 - `/tremen-sdd:sdd-tablero` (`ca13-1.jsonl`): el CLI lo reconoce como comando y carga la skill. El
   tablero se regenera con `.agents/plugins/tremen-sdd/core/scripts/tablero.mjs`.
@@ -69,6 +70,14 @@ de la herramienta.
 `ca15-validate.json`: `agy plugin validate --json` termina con código 0 y cuenta 3 hooks y 9 skills.
 La única observación es que el plugin no tiene logo. No dice nada de `hooks/hooks.json`, de
 `commands/` ni de los nombres retirados del matcher.
+
+## Ampliación: el menú interactivo (CA-13)
+
+El mismo 2026-12-16, tras el veredicto PARCIAL, Alberto Fojo abrió `agy` 1.5.32 en modo interactivo y
+copió lo que propone el menú `/` (`ca13-menu.txt`). El proyecto de prueba llevaba el artefacto de
+`1c2b44c3a563114aabddd47e9f6ba9cacb57607c`, construido desde un clon limpio. Los comandos salen con el
+prefijo del plugin, `/tremen-sdd:sdd-init` entre ellos. La lista copiada son las cinco primeras
+entradas y no llega a `sdd-tablero`.
 
 ## Observaciones que no deciden ningún CA
 
