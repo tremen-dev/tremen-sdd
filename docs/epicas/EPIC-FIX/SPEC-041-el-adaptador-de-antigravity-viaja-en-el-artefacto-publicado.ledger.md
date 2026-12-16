@@ -17,7 +17,15 @@ epica: EPIC-FIX
 <!-- Un CA está ✅ solo cuando Implementado + Test + Verif. aplicables están en verde. Una salvedad no aceptada por una persona nunca es ✅ (RN-12 de tremen-sdd): queda en ⚠️ hasta que una persona la acepta. -->
 | CA | Implementado (fichero) | Test (fichero/caso) | Verif. | Estado |
 |---|---|---|---|---|
-| CA-1 | | | | ❌ |
+| CA-1 | `tools/publica.mjs` (`HARNESSES`, `LAYOUT_RAIZ`, comentarios) | `tools/tests/publica.test.mjs`: «SPEC-041 CA-1.1» a «CA-1.6»; 1.7 se comprueba leyendo los comentarios | | ❌ |
+| CA-2 | `tools/publica.mjs` (`readme`) | `tools/tests/publica.test.mjs`: «SPEC-041 CA-2.1» a «CA-2.6» (2.6 compara con el texto del README de `v0.6.1`) | | ❌ |
+| CA-3 | `tools/checks/version-unica.mjs` (`RUTAS_MANIFIESTO`, `declaraciones`, mensaje de éxito); `adapters/antigravity/plugin.json` (solo `version`) | `tools/tests/version-unica.test.mjs`: «SPEC-041 CA-3.1» a «CA-3.5»; `tools/tests/provenance.test.mjs`: CA-1a con los cuatro y «SPEC-041 CA-3.6» | | ❌ |
+| CA-4 | `docs/arquitectura.md` (rama `release`, tabla de fuera de `adapters/`, instalación de Antigravity); `README.md` (Instalación) | `tools/tests/docs-publicacion.test.mjs`: «SPEC-041 CA-4.1» a «CA-4.5»; 4.2 compara los comandos con los de `readme()`. Que la prosa sea cierta y cumpla RN-13 lo juzga el verificador | | ❌ |
+| CA-5 | `CHANGELOG.md` (sección `[Sin publicar] — 0.6.2`) | `tools/tests/changelog-spec-041.test.mjs` (5.2, 5.3 y 5.4). 5.1 y 5.5, con `git diff 5a29df4 -- CHANGELOG.md`: solo añade líneas | | ❌ |
+| CA-6 | sin código propio | `npm test`, `npm run check`, `node core/scripts/valida.mjs`; `git diff 5a29df4 --stat`; los dos tests de CA-6a de `tools/tests/publica.test.mjs`, sin cambios | | ❌ |
+| CA-7 | sin código propio: manual, sin ejecutar | manual: ver la ficha | | ❌ |
+| CA-8 | sin código propio: manual, tras publicar | manual: ver la ficha | | ❌ |
+| CA-9 | sin código propio: manual, tras publicar | manual: ver la ficha | | ❌ |
 
 ## Evidencia de CA manuales
 <!-- sdd-seccion: evidencia -->
@@ -38,6 +46,17 @@ epica: EPIC-FIX
 
 ## Salvedades / follow-ups
 <!-- IDs F-SPEC-041-1, F-SPEC-041-2… con destino (spec futura o EPIC-MEJORA). -->
+| ID | Qué | Destino |
+|---|---|---|
+| F-SPEC-041-1 | **`README.md`, instalación global de Antigravity desde la fuente.** La opción B copia en `~/.gemini/config/plugins/tremen-sdd/` sin crear antes el directorio, así que `cp` falla si no existe. Ya pasaba antes. La vía publicada sí lo crea, en el README generado y en `docs/arquitectura.md`. | Sin decidir: cabe en la spec de los hooks de Antigravity (SPEC-042) |
 
 ## Cómo retomar (handoff)
 <!-- Estado real del trabajo para la siguiente sesión: qué está hecho, qué falta, dónde seguir. -->
+- Implementados CA-1 a CA-6 sobre la base 5a29df4. Sin push y sin publicar nada. Siguiente paso: la verificación.
+- CA-7, CA-8 y CA-9 están sin ejecutar. No bloquean `hecho`; sus casillas las escribe el verificador al cerrar.
+- Cuatro tests pasaron desde el principio porque fijan lo que ya se cumplía: CA-1.6 (catálogo), CA-2.6 (instrucciones de los demás harnesses), el caso de CA-3.4 sin manifiestos y CA-3.6 (el build ya reescribía la versión). CA-3.6 se vio fallar cambiando a mano la versión en `dist/antigravity/plugin.json`.
+- En los documentos hay dos cambios que la spec no pide a la letra y que evitan contradicciones: el principio de «Instalación» de `README.md` ya no dice que siempre haga falta construir, y el paso 6 de «Abordar un harness nuevo» de `docs/arquitectura.md` nombra también `tools/publica.mjs`.
+- `docs/arquitectura.md` sigue afirmando que los hooks de Antigravity se activan y deniegan. La spec lo deja para la de los hooks, que también retira el aviso de CA-2.5 (en `readme()`, en su test y en el CHANGELOG).
+- Al cortar la versión hay que subir también `adapters/antigravity/plugin.json`; si se olvida, falla `npm run check`.
+- `npm test` y `npm run check` reconstruyen `dist/`, y los tests de publicación exigen que sea del commit de `HEAD`: no lanzarlos a la vez en el mismo árbol.
+- `docs/tablero.md` no se ha regenerado: lo hace el cierre.
