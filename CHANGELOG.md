@@ -16,13 +16,32 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   - Se clona el tag y se copia `antigravity/` a `<proyecto>/.agents/plugins/tremen-sdd/`,
     para un proyecto, o a `~/.gemini/config/plugins/tremen-sdd/`, para todos los del
     usuario. Los comandos están en el `README.md` del propio tag.
-  - **Límite conocido de los hooks de Antigravity**: el plugin los declara en
-    `hooks/hooks.json`, y la documentación de Antigravity consultada el 2026-12-15 los
-    carga de `hooks.json` en la raíz del plugin. No está comprobado que bloqueen
-    ediciones una vez instalados.
+  - Los hooks y los comandos del plugin cambian en esta misma versión: lo cuenta la
+    entrada de SPEC-042, en «Corregido».
 
   **Al actualizar**: si lo construiste desde la fuente, puedes sustituir tu copia por la
   publicada. En los demás harnesses no hay que tocar nada.
+
+### Corregido
+
+- **Los hooks de Google Antigravity bloquean ediciones y sus comandos aparecen**
+  (SPEC-042, EPIC-FIX, ADR-025). Desde la 0.6.0, la primera versión con el adaptador, los
+  hooks no se cargaban ni reconocían las herramientas vigentes, `write_file` y `edit_file`,
+  y los comandos no aparecían. El plugin seguía una disposición que Antigravity no lee,
+  según su documentación consultada el 2026-12-16.
+  - Editar con esas herramientas una ruta vigilada sin spec aprobada se deniega. Está
+    comprobado en el CLI `agy` 1.5.32, en Windows 11, el 2026-12-16. La App y el IDE no
+    están comprobados.
+  - Los dos comandos son ahora skills, con el prefijo del plugin:
+    `/tremen-sdd:sdd-init` y `/tremen-sdd:sdd-tablero`.
+  - El aviso de un artefacto inconsistente llega al agente en el resultado de la
+    herramienta.
+  - Si una edición llega sin una ruta que el hook sepa leer, se permite, pero la respuesta
+    dice que no se ha comprobado.
+
+  **Al actualizar**: borra la carpeta del plugin, `<proyecto>/.agents/plugins/tremen-sdd/`
+  o `~/.gemini/config/plugins/tremen-sdd/`, y copia la nueva. Si copias encima, quedan
+  ficheros de la versión anterior. En los demás harnesses no hay que hacer nada.
 
 ## [0.6.1] — 2026-12-15
 

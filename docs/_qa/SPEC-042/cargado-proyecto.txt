@@ -1,0 +1,15 @@
+# agy -p "/skills" (solo las del plugin, sin la descripcion)
+tremen-sdd:sdd-arquitecto
+tremen-sdd:sdd-como-vamos
+tremen-sdd:sdd-documentalista
+tremen-sdd:sdd-implementador
+tremen-sdd:sdd-init
+tremen-sdd:sdd-orquestador
+tremen-sdd:sdd-producto
+tremen-sdd:sdd-tablero
+tremen-sdd:sdd-verificador
+
+# agy -p "/hooks"
+tremen-sdd-calidad	enabled	PostToolUse	write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content	command	node hooks/calidad.mjs
+tremen-sdd-protege-verdad	enabled	PreToolUse	write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content	command	node hooks/protege-verdad.mjs
+tremen-sdd-require-spec	enabled	PreToolUse	write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content	command	node hooks/require-spec.mjs

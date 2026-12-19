@@ -7,15 +7,23 @@
 // en core/lib/require-spec.mjs y la comparte el pre-commit L2 (RN-01, ADR-002).
 import path from 'node:path';
 import { execSync } from 'node:child_process';
-import { readPayload, readConfig, raizSddDelFichero, extractFilePath, extractCwd, deny, allow, esSddJsonDe, mensajeSddJsonIlegible } from './_comun.mjs';
+import { readPayload, readConfig, raizSddDelFichero, extractFilePath, extractCwd, deny, allow, mensajes, esSddJsonDe, mensajeSddJsonIlegible } from './_comun.mjs';
 import { evaluarRequireSpec } from '../core/lib/require-spec.mjs';
+
+// Edición sin ruta legible (ADR-025 §4): se permite, pero si la sesión está en un
+// proyecto con .sdd.json y el gate activo, la respuesta dice que no se ha comprobado.
+function permiteSinRuta(payload, sesion) {
+  const raiz = raizSddDelFichero(path.join(sesion, '_')); // no hay fichero: un hijo de la sesión
+  if (!raiz || readConfig(raiz).config?.gates?.requireSpec === false) allow();
+  allow(mensajes(raiz)('require-spec.ruta-desconocida', { herramienta: payload.toolCall?.name || '?' }));
+}
 
 try {
   if (process.env.SDD_SKIP_GATE === '1') allow();
   const payload = readPayload();
   const sesion = extractCwd(payload);
   const fichero = extractFilePath(payload);
-  if (!fichero) allow();
+  if (!fichero) permiteSinRuta(payload, sesion);
   // La raíz es la del FICHERO, no la de la sesión (ADR-022): la sesión solo hace
   // absoluta una ruta relativa. Sin raíz, el fichero no es de un proyecto
   // tremen-sdd (ADR-015, ADR-022 §3), esté donde esté la sesión.

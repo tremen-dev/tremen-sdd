@@ -5,6 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 export const REPO_ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 
+// Skills que son un comando y no un rol (ADR-025 §3, SPEC-042 CA-7.3): no tienen entrada
+// en _descripciones.json (RN-11) ni la guarda de .sdd.json, que impediría ejecutar
+// sdd-init. Lista CERRADA y en un único sitio: otra skill que no sea de un rol es un error.
+export const SKILLS_DE_COMANDO = ['sdd-init', 'sdd-tablero'];
+
 // Lista recursiva de ficheros bajo dir. filtro(name) opcional por nombre.
 export function walk(dir, filtro) {
   const out = [];

@@ -6,7 +6,7 @@
 // de estado.mjs (SPEC-006 CA-1..CA-4); esto solo refuerza en prosa.
 import fs from 'node:fs';
 import path from 'node:path';
-import { REPO_ROOT, walk } from './_util.mjs';
+import { REPO_ROOT, SKILLS_DE_COMANDO, walk } from './_util.mjs';
 import { esEntrypoint } from '../../core/lib/entrypoint.mjs';
 import { seccionesLedger, MARCAS_SECCION } from '../../core/lib/ca-manual.mjs';
 
@@ -413,14 +413,14 @@ export function checkPrecondicionSdd(repoRoot = REPO_ROOT) {
     }
   }
 
-  // 2. adapters/*/skills/sdd-*/SKILL.md y adapters/*/agents/**/*.md
+  // 2. adapters/*/skills/sdd-*/SKILL.md (salvo las de comando) y adapters/*/agents/**/*.md
   const adaptersDir = path.join(repoRoot, 'adapters');
   if (fs.existsSync(adaptersDir)) {
     for (const h of fs.readdirSync(adaptersDir).sort()) {
       const skillsDir = path.join(adaptersDir, h, 'skills');
       if (fs.existsSync(skillsDir)) {
         for (const d of fs.readdirSync(skillsDir).sort()) {
-          if (!d.startsWith('sdd-')) continue;
+          if (!d.startsWith('sdd-') || SKILLS_DE_COMANDO.includes(d)) continue;
           const skillFile = path.join(skillsDir, d, 'SKILL.md');
           if (fs.existsSync(skillFile)) ficheros.push(skillFile);
         }

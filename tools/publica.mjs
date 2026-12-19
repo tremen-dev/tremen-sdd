@@ -135,10 +135,12 @@ mkdir -p ~/.gemini/config/plugins/tremen-sdd
 cp -r <tmp>/antigravity/. ~/.gemini/config/plugins/tremen-sdd/
 \`\`\`
 
-Límite conocido de los hooks de Antigravity: este árbol los declara en
-\`hooks/hooks.json\`, y la documentación de Antigravity consultada el 2026-12-15
-los carga de \`hooks.json\` en la raíz del plugin. No está comprobado que bloqueen
-ediciones una vez instalados.
+Al actualizar, borra antes la carpeta \`tremen-sdd/\` del destino y copia la nueva.
+\`cp\` no quita los ficheros que la versión nueva ya no trae.
+
+Los hooks bloquean las ediciones sin spec aprobada que el agente hace con
+\`write_file\` y \`edit_file\`, comprobado en el CLI \`agy\` 1.5.32 el 2026-12-16.
+La App y el IDE no están comprobados.
 
 No hace falta \`npm install\` ni \`npm run build\` en ningún punto: lo que se
 descarga ya está construido.

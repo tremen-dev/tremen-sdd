@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { checkProsaGates, checkPrecondicionSdd, DOC_DOCUMENTALISTA, REGLAS_REQUERIDAS } from '../checks/prosa-gates.mjs';
-import { REPO_ROOT } from '../checks/_util.mjs';
+import { REPO_ROOT, SKILLS_DE_COMANDO } from '../checks/_util.mjs';
 
 // SPEC-006 CA-6: check de PRESENCIA de la regla dura en la prosa canónica del
 // documentalista (RN-06, fuente única).
@@ -60,12 +60,12 @@ test('SPEC-024 CA-2: todas las skills de los 4 adaptadores declaran la precondic
     const sDir = path.join(adaptersDir, h, 'skills');
     if (!fs.existsSync(sDir)) continue;
     for (const d of fs.readdirSync(sDir).sort()) {
-      if (!d.startsWith('sdd-')) continue;
+      if (!d.startsWith('sdd-') || SKILLS_DE_COMANDO.includes(d)) continue;
       const f = path.join(sDir, d, 'SKILL.md');
       if (fs.existsSync(f)) skills.push({ harness: h, rol: d, ruta: f });
     }
   }
-  assert.equal(skills.length, 26, 'debe haber exactamente 26 skills (7 claude, 6 kimi, 6 opencode, 7 antigravity)');
+  assert.equal(skills.length, 26, 'debe haber exactamente 26 skills de rol (7 claude, 6 kimi, 6 opencode, 7 antigravity)');
 
   for (const s of skills) {
     const contenido = fs.readFileSync(s.ruta, 'utf8');
@@ -117,7 +117,7 @@ test('SPEC-024 CA-3: todos los bootstraps de agentes (18) declaran precondición
   const initFiles = [
     path.join(adaptersDir, 'claude-code', 'commands', 'sdd-init.md'),
     path.join(adaptersDir, 'opencode', 'commands', 'sdd-init.md'),
-    path.join(adaptersDir, 'antigravity', 'commands', 'sdd-init.md'),
+    path.join(adaptersDir, 'antigravity', 'skills', 'sdd-init', 'SKILL.md'),
   ];
   for (const f of initFiles) {
     const rel = path.relative(REPO_ROOT, f);
@@ -173,6 +173,25 @@ test('SPEC-024 CA-4: checkPrecondicionSdd sobre el árbol real pasa en verde y d
   assert.equal(res.ok, true, `No debe haber infractores: ${JSON.stringify(res.infractores)}`);
   assert.equal(res.infractores.length, 0);
   assert.equal(res.ficheros.length, 51, 'debe descubrir 7 roles + 26 skills + 18 agentes = 51 ficheros');
+});
+
+// SPEC-042 CA-7.3 (ADR-025 §3): las skills de comando no son roles.
+test('SPEC-042 CA-7.3: la guarda .sdd.json deja fuera sdd-init y sdd-tablero, y otra skill sin ella sigue fallando', () => {
+  assert.deepEqual(SKILLS_DE_COMANDO, ['sdd-init', 'sdd-tablero']);
+  const real = checkPrecondicionSdd(REPO_ROOT).ficheros.map((f) => path.relative(REPO_ROOT, f).replaceAll('\\', '/'));
+  assert.equal(real.filter((f) => /\/skills\//.test(f)).length, 26);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-check-comandos-'));
+  try {
+    for (const s of ['sdd-init', 'sdd-tablero', 'sdd-otra']) {
+      fs.mkdirSync(path.join(tmp, 'adapters', 'antigravity', 'skills', s), { recursive: true });
+      fs.writeFileSync(path.join(tmp, 'adapters', 'antigravity', 'skills', s, 'SKILL.md'), `---\nname: ${s}\n---\nSin guarda.\n`);
+    }
+    const { ok, infractores } = checkPrecondicionSdd(tmp);
+    assert.equal(ok, false);
+    assert.deepEqual(infractores.map((i) => i.fichero.replaceAll('\\', '/')), ['adapters/antigravity/skills/sdd-otra/SKILL.md']);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('SPEC-024 CA-4: CLI node tools/checks/prosa-gates.mjs sale con código 0', () => {
