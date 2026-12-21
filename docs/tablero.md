@@ -94,7 +94,7 @@ Actualizado: 2026-12-21
 
 | Spec | Estado | Último cambio |
 |---|---|---|
-| SPEC-044 — piloto-de-curacion-adr-013-adr-014-y-adr-025-consolidados-a-mano | borrador | 2026-12-21 (sdd-arquitecto) |
+| SPEC-044 — piloto-de-curacion-adr-013-adr-014-y-adr-025-consolidados-a-mano | aprobada | 2026-12-21 (Alberto Fojo) |
 
 ## EPIC-FIX (aprobada)
 
@@ -161,5 +161,4 @@ Actualizado: 2026-12-21
 
 - hecho: 41
 - bloqueada: 1
-- aprobada: 1
-- borrador: 1
+- aprobada: 2
