@@ -174,10 +174,10 @@ tipo: roadmap
   no digan cosas falsas.
   - Qué cubre: quién hace commit, quién mantiene `CLAUDE.md`, el traspaso y el
     mandato del orquestador, el merge delegado, los trailers, «Cómo retomar»
-    viejo y los ADR sustituidos o enmendados. Desde el 2026-11-24 también:
-    enmendar una spec en curso sin firmas prestadas (61), dónde va una
-    decisión cuya spec ya está en `hecho` (63), ADR enmendados por una spec
-    (64) y no entregar a revisión con un CA pendiente del dueño (67).
+    viejo. Desde el 2026-11-24 también: enmendar una spec en curso sin firmas
+    prestadas (61), dónde va una decisión cuya spec ya está en `hecho` (63) y no
+    entregar a revisión con un CA pendiente del dueño (67). Los ADR sustituidos
+    o enmendados (42, 53 y 64) pasaron a EPIC-013 el 2026-12-20.
   - Casi todo es prosa y cuesta menos que EPIC-008, pero el impacto por
     incidente es menor.
   - **Va detrás de EPIC-008**, que fija quién ejecuta los CA manuales y quién
@@ -213,6 +213,17 @@ tipo: roadmap
     de ejecuciones pesadas necesita saber qué es «pesado».
   - Un solo proyecto (xana-pensa), pero con coste en cada spec. El proyecto lo
     cubre mientras tanto con su `CLAUDE.md`.
+
+- **EPIC-013 — Curación de la documentación** (`borrador` 2026-12-20): que cada
+  ADR diga la decisión vigente completa y que los agentes lean menos. Las
+  correcciones se llevan al ADR original, y lo absorbido pasa a un archivo.
+  - **Origen**: petición del humano, que lo ve en muchos proyectos. Recoge además
+    el CE-5 de EPIC-010 (entradas 42, 53 y 64).
+  - **Empieza por un piloto** con los tres ADR de Antigravity (013, 014 y 025),
+    que es un punto de corte: si no compensa, la épica se para ahí.
+  - **Por qué en «Después»**: está en borrador y cambia RN-04, una regla base del
+    método. El piloto no depende de otra épica y puede hacerse en cuanto se
+    apruebe. El resto toca los roles, así que va tras el cierre de EPIC-008.
 
 ## Más adelante (idea, sin compromiso)
 - **Aislamiento de la fuente para quien instala**: que quien recibe acceso para

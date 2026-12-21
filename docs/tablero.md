@@ -1,7 +1,7 @@
 <!-- GENERADO por tremen-sdd (scripts/tablero.mjs). NO EDITAR A MANO. -->
 # Tablero
 
-Actualizado: 2026-12-16
+Actualizado: 2026-12-21
 
 ## EPIC-001 — tremen-sdd-multi-harness (hecho)
 
@@ -86,6 +86,11 @@ Actualizado: 2026-12-16
 |---|---|---|
 
 ## EPIC-012 — estrategia-de-pruebas-del-proyecto (borrador)
+
+| Spec | Estado | Último cambio |
+|---|---|---|
+
+## EPIC-013 — curacion-de-la-documentacion (aprobada)
 
 | Spec | Estado | Último cambio |
 |---|---|---|
