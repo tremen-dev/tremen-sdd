@@ -1,7 +1,7 @@
 <!-- GENERADO por tremen-sdd (scripts/tablero.mjs). NO EDITAR A MANO. -->
 # Tablero
 
-Actualizado: 2026-12-16
+Actualizado: 2026-12-21
 
 ## EPIC-001 — tremen-sdd-multi-harness (hecho)
 
@@ -90,6 +90,12 @@ Actualizado: 2026-12-16
 | Spec | Estado | Último cambio |
 |---|---|---|
 
+## EPIC-013 — curacion-de-la-documentacion (aprobada)
+
+| Spec | Estado | Último cambio |
+|---|---|---|
+| SPEC-044 — piloto-de-curacion-adr-013-adr-014-y-adr-025-consolidados-a-mano | aprobada | 2026-12-21 (Alberto Fojo) |
+
 ## EPIC-FIX (aprobada)
 
 | Spec | Estado | Último cambio |
@@ -155,4 +161,4 @@ Actualizado: 2026-12-16
 
 - hecho: 41
 - bloqueada: 1
-- aprobada: 1
+- aprobada: 2

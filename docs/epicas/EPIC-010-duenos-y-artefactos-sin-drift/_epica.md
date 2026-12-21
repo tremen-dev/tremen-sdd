@@ -36,7 +36,7 @@ familias:
   - «Cómo retomar» queda viejo después del GREEN, 3 veces (25, 39, 58);
   - texto de gate pendiente en specs y ADR aprobados (34);
   - ADR sustituidos o enmendados que siguen afirmando lo contrario (42, 53),
-    también cuando lo que enmienda es una spec (64);
+    también cuando lo que enmienda es una spec (64): pasan a EPIC-013;
   - aprobaciones cuyo texto cambia después (23);
   - hallazgos fuera de alcance sin destino (35), y decisiones nuevas cuya spec
     natural ya está en `hecho` y acaban en una spec de otro tema (63);
@@ -70,11 +70,9 @@ ella.
   - «Cómo retomar» que no cuadra con la matriz;
   - palabras de gate pendiente («pendiente», «borrador», «hay que aprobar») en
     artefactos ya aprobados o cerrados.
-- **CE-5 — Sustituir o enmendar un ADR deja rastro en los dos lados.** Un ADR
-  que sustituye o enmienda parte de otro lo declara en el frontmatter, y
-  `valida.mjs` exige la nota recíproca en el afectado. El tablero lo muestra.
-  Una spec también puede enmendar un detalle de un ADR, nunca la decisión: el
-  campo admite specs, y el rol del arquitecto dice cuándo basta con eso (64).
+- **CE-5 — Pasa a EPIC-013** (2026-12-20). Pedía una nota recíproca entre el ADR
+  que enmienda y el enmendado. EPIC-013 lleva la corrección al ADR original, así
+  que no hacen falta dos lecturas. El número no se reutiliza.
 - **CE-6 — Lo que queda fuera de una spec tiene destino.** Los hallazgos fuera
   de alcance y los motivos de bloqueo tienen campo o sección estándar, y
   `sdd-como-vamos` los lista mientras no tengan spec. Una decisión cuya spec
@@ -97,7 +95,6 @@ ella.
   - 7: retomar subagentes.
   - 45 y 60: trailers.
   - 25, 58 y 34: drift de spec, ledger y ADR.
-  - 42, 53 y 64: sustitución y enmienda de ADR, también desde una spec.
   - 23 y 61: aprobación con respuestas y enmienda de una spec en curso.
   - 35 y 63: hallazgos fuera de alcance y decisiones sin spec natural abierta.
   - 3 y 67: motivo de bloqueo y entrega con un CA pendiente del dueño.
@@ -120,6 +117,7 @@ ella.
       aprobar), 63 y 67 (decisiones del implementador tomadas por delegación),
       5 (traspaso tras compactar) y 45 y 60 (trailers).
 - Fuera (aparcado a propósito, no por descuido):
+  - **Sustitución y enmienda de ADR** (42, 53 y 64): es de EPIC-013.
   - **Quién ejecuta un CA manual y quién registra su evidencia**: es de
     EPIC-008.
   - **Integración con `main` tras el GREEN**: es de EPIC-009.
@@ -137,7 +135,7 @@ Desglose orientativo (lo decide sdd-arquitecto):
 1. Matriz de dueños, con su ADR, y ajuste de los roles (CE-1, CE-2).
 2. Traspaso y mandato del orquestador (CE-3).
 3. Avisos de drift en `valida.mjs` (CE-4, CE-6).
-4. Sustitución y enmienda de ADR, también desde una spec (CE-5).
+4. (Pasa a EPIC-013: sustitución y enmienda de ADR.)
 5. Aprobación sobre el texto final y enmienda en curso en una sola transición
    (CE-7). Probablemente toque `estado.mjs` y las firmas de `FIRMANTES`.
 
